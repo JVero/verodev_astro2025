@@ -53,3 +53,10 @@ export function prepareCanvas(canvas, width, height) {
   ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
   return ctx;
 }
+
+// When a chart is shown smaller than its drawing size, scale text and markers
+// up so they stay legible (capped so labels still fit their margins).
+export function labelScale(canvas, drawingWidth, max = 1.7) {
+  const shown = canvas.clientWidth || drawingWidth;
+  return Math.min(max, Math.max(1, drawingWidth / shown));
+}

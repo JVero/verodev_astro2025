@@ -1,8 +1,23 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useThemeColors } from '../lib/theme';
+import Segmented from './Segmented';
+
+// The study used an 800x600 canvas. On narrow screens that shrinks targets
+// below a usable touch size, so phones get a compact portrait layout with
+// larger targets. The layout is recorded with the data.
+const LAYOUTS = {
+  standard: { name: 'standard', width: 800, height: 600, radius: 25, margin: 50 },
+  compact: { name: 'compact', width: 360, height: 480, radius: 26, margin: 12 },
+};
+const COMPACT_BELOW = 560; // figure width in CSS px
+
+const pickLayout = (figureWidth) =>
+  figureWidth && figureWidth < COMPACT_BELOW ? LAYOUTS.compact : LAYOUTS.standard;
 
 const ConnectDotsTask = ({ onComplete, footer } = {}) => {
   const canvasRef = useRef(null);
+  const figureRef = useRef(null);
+  const [layout, setLayout] = useState(LAYOUTS.standard);
   const [difficulty, setDifficulty] = useState('numbers'); // 'numbers' or 'alternating'
   const [targets, setTargets] = useState([]);
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -19,27 +34,28 @@ const ConnectDotsTask = ({ onComplete, footer } = {}) => {
     setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   }, []);
 
-  const CANVAS_WIDTH = 800;
-  const CANVAS_HEIGHT = 600;
-  const DOT_RADIUS = 25;
+  const { width: CANVAS_WIDTH, height: CANVAS_HEIGHT, radius: DOT_RADIUS } = layout;
   const NUM_TARGETS = 12;
   const MIN_POINT_DISTANCE = 5; // Minimum distance (in pixels) between consecutive points
-  const BORDER_PADDING = DOT_RADIUS + 50; // Extra padding around canvas borders
+  const BORDER_PADDING = DOT_RADIUS + layout.margin; // Extra padding around canvas borders
 
   // Generate random positions for targets
-  const generateTargets = (diff) => {
+  const generateTargets = (diff, geom) => {
     const newTargets = [];
+    const pad = geom.radius + geom.margin;
 
     for (let i = 0; i < NUM_TARGETS; i++) {
       let x, y, tooClose;
+      let attempts = 0;
       do {
-        x = BORDER_PADDING + Math.random() * (CANVAS_WIDTH - 2 * BORDER_PADDING);
-        y = BORDER_PADDING + Math.random() * (CANVAS_HEIGHT - 2 * BORDER_PADDING);
+        x = pad + Math.random() * (geom.width - 2 * pad);
+        y = pad + Math.random() * (geom.height - 2 * pad);
 
-        // Check if too close to existing targets
+        // Check if too close to existing targets (relax slightly if crowded)
+        const minDist = geom.radius * (attempts++ > 400 ? 2.4 : 3);
         tooClose = newTargets.some(target => {
           const dist = Math.sqrt((target.x - x) ** 2 + (target.y - y) ** 2);
-          return dist < DOT_RADIUS * 3;
+          return dist < minDist;
         });
       } while (tooClose);
 
@@ -83,12 +99,9 @@ const ConnectDotsTask = ({ onComplete, footer } = {}) => {
     ctx.strokeStyle = c.ruleMed;
     ctx.lineWidth = 1.5;
     ctx.setLineDash([5, 5]);
-    ctx.strokeRect(
-      BORDER_PADDING,
-      BORDER_PADDING,
-      CANVAS_WIDTH - 2 * BORDER_PADDING,
-      CANVAS_HEIGHT - 2 * BORDER_PADDING
-    );
+    // Inset enough that the outermost targets sit inside it
+    const inset = Math.max(4, BORDER_PADDING - DOT_RADIUS - 8);
+    ctx.strokeRect(inset, inset, CANVAS_WIDTH - 2 * inset, CANVAS_HEIGHT - 2 * inset);
     ctx.setLineDash([]); // Reset line dash
 
     // Draw completed trajectory lines — accent color
@@ -143,18 +156,19 @@ const ConnectDotsTask = ({ onComplete, footer } = {}) => {
 
       // Draw label
       ctx.fillStyle = isCompleted ? c.onRust : c.ink;
-      ctx.font = '600 18px -apple-system, system-ui, sans-serif';
+      ctx.font = `600 ${layout.name === 'compact' ? 17 : 18}px -apple-system, system-ui, sans-serif`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(target.label, target.x, target.y);
     });
 
-  }, [targets, currentIndex, trajectoryData, currentStroke, completed, pixelRatio, c]);
+  }, [targets, currentIndex, trajectoryData, currentStroke, completed, pixelRatio, c, layout]);
 
   useEffect(() => {
     if (completed && onComplete) {
       onComplete({
         difficulty,
+        canvas: { layout: layout.name, width: CANVAS_WIDTH, height: CANVAS_HEIGHT, targetRadius: DOT_RADIUS },
         trajectoryData,
         targets: targets.map(t => ({ x: t.x, y: t.y, label: t.label, index: t.index })),
         totalTime: trajectoryData.length > 0
@@ -165,7 +179,9 @@ const ConnectDotsTask = ({ onComplete, footer } = {}) => {
   }, [completed]);
 
   const resetTask = () => {
-    setTargets(generateTargets(difficulty));
+    const next = pickLayout(figureRef.current?.clientWidth);
+    setLayout(next);
+    setTargets(generateTargets(difficulty, next));
     setCurrentIndex(0);
     setIsDrawing(false);
     setTrajectoryData([]);
@@ -174,6 +190,16 @@ const ConnectDotsTask = ({ onComplete, footer } = {}) => {
     setShowData(false);
     startTimeRef.current = null;
   };
+
+  // Switch layouts on resize, but never in the middle of an attempt
+  useEffect(() => {
+    if (isDrawing || currentIndex > 0) return;
+    const handleResize = () => {
+      if (pickLayout(figureRef.current?.clientWidth).name !== layout.name) resetTask();
+    };
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, [isDrawing, currentIndex, layout, difficulty]);
 
   const getMousePos = (e) => {
     const canvas = canvasRef.current;
@@ -193,7 +219,12 @@ const ConnectDotsTask = ({ onComplete, footer } = {}) => {
 
   const handleMouseDown = (e) => {
     if (completed) return;
-    if (e.pointerId !== undefined) e.currentTarget.setPointerCapture?.(e.pointerId);
+    // Keep receiving moves if a finger or pen drifts off the canvas
+    try {
+      e.currentTarget.setPointerCapture?.(e.pointerId);
+    } catch {
+      // Pointer already released; capture is best-effort
+    }
 
     const pos = getMousePos(e);
     const currentTarget = targets[currentIndex];
@@ -296,6 +327,7 @@ const ConnectDotsTask = ({ onComplete, footer } = {}) => {
   const downloadTrajectoryData = () => {
     const dataStr = JSON.stringify({
       difficulty,
+      canvas: { layout: layout.name, width: CANVAS_WIDTH, height: CANVAS_HEIGHT, targetRadius: DOT_RADIUS },
       targets: targets.map(t => ({ x: t.x, y: t.y, label: t.label, index: t.index })),
       trajectoryData,
       totalTime: trajectoryData.length > 0
@@ -345,22 +377,16 @@ const ConnectDotsTask = ({ onComplete, footer } = {}) => {
   ];
 
   return (
-    <figure className="figure-panel not-prose">
+    <figure className="figure-panel not-prose" ref={figureRef} aria-labelledby="task-title">
+      <p className="figure-title" id="task-title">Connect the dots</p>
       <div className="figure-toolbar">
-        <div className="segmented" role="radiogroup" aria-label="Condition">
-          {conditions.map(c => (
-            <button
-              key={c.value}
-              type="button"
-              role="radio"
-              aria-checked={difficulty === c.value}
-              disabled={locked && difficulty !== c.value}
-              onClick={() => setDifficulty(c.value)}
-            >
-              {c.label}
-            </button>
-          ))}
-        </div>
+        <Segmented
+          label="Condition"
+          options={conditions}
+          value={difficulty}
+          onChange={setDifficulty}
+          isDisabled={(value) => locked && difficulty !== value}
+        />
         <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
           <span className="task-status" aria-live="polite">
             {completed
@@ -386,8 +412,8 @@ const ConnectDotsTask = ({ onComplete, footer } = {}) => {
         aria-label={`Connect the dots task, ${difficulty} condition`}
       />
 
-      <figcaption className="figure-caption figure-caption-numbered">
-        <strong>Connect the dots.</strong> Press on dot 1 and, without lifting, draw through every dot in order
+      <figcaption className="figure-caption">
+        Press on dot 1 and, without lifting, draw through every dot in order
         {difficulty === 'alternating' ? ', alternating numbers and letters (1, A, 2, B…)' : ''}. Lifting early resets the task.
       </figcaption>
 

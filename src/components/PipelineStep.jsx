@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { useThemeColors, prepareCanvas } from '../lib/theme';
+import { useThemeColors, prepareCanvas, labelScale } from '../lib/theme';
+import Segmented from './Segmented';
 
 // ============ Utility Functions ============
 
@@ -64,21 +65,29 @@ const chartFrame = { borderRadius: 8, overflow: 'hidden', boxShadow: 'inset 0 0 
 
 // ============ Condition Selector ============
 
+const CONDITION_LABELS = { numbers: 'Numbers', alternating: 'Alternating' };
+
 const ConditionSelector = ({ data, selected, onChange }) => {
   const conditions = Object.keys(data).filter(k => data[k]?.trajectoryData);
   if (conditions.length <= 1) return null;
-  const labels = { numbers: 'Numbers (low load)', alternating: 'Alternating (high load)' };
   return (
     <div className="figure-toolbar" style={{ justifyContent: 'flex-start' }}>
-      <div className="segmented" role="radiogroup" aria-label="Condition">
-        {conditions.map(c => (
-          <button key={c} type="button" role="radio" aria-checked={selected === c} onClick={() => onChange(c)}>
-            {labels[c] || c}
-          </button>
-        ))}
-      </div>
+      <Segmented
+        label="Condition"
+        options={conditions.map(c => ({ value: c, label: CONDITION_LABELS[c] || c }))}
+        value={selected}
+        onChange={onChange}
+      />
     </div>
   );
+};
+
+// Round axis ticks to 1, 2, 2.5 or 5 times a power of ten
+const niceStep = (range, count) => {
+  const raw = range / count;
+  const magnitude = 10 ** Math.floor(Math.log10(raw));
+  const step = [1, 2, 2.5, 5, 10].find(m => m * magnitude >= raw) * magnitude;
+  return step;
 };
 
 // ============ Step Components ============
@@ -100,41 +109,39 @@ const RawDataView = ({ data }) => {
   const totalPoints = trajectoryData.reduce((sum, s) => sum + s.length, 0);
 
   return (
-    <div className="figure-panel not-prose" role="figure">
-      <h3 className="figure-title">Your raw data</h3>
+    <div className="figure-panel not-prose" role="figure" aria-label="Your raw data">
+      <p className="figure-title">Your raw data</p>
       <ConditionSelector data={data} selected={selectedCondition} onChange={setSelectedCondition} />
-      <p style={{ fontSize: 13, color: 'var(--ink-mid)', marginBottom: 16, marginTop: 0 }}>
+      <p className="figure-text" style={{ marginBottom: 12 }}>
         Showing the first {displayPoints.length} samples from your first sub-trail.
         You generated <strong>{totalPoints} total data points</strong> across {trajectoryData.length} sub-trails.
       </p>
       <div style={{ overflowX: 'auto' }}>
-        <table style={{ width: '100%', fontSize: 12, borderCollapse: 'collapse', fontFamily: '"SF Mono", "Fira Code", Menlo, monospace' }}>
+        <table className="data-table data-table-mono">
           <thead>
-            <tr style={{ borderBottom: '1px solid var(--rule-med)' }}>
-              <th style={{ textAlign: 'right', padding: '6px 10px', fontWeight: 600, color: 'var(--ink-mid)' }}>Sample</th>
-              <th style={{ textAlign: 'right', padding: '6px 10px', fontWeight: 600, color: 'var(--ink-mid)' }}>X (px)</th>
-              <th style={{ textAlign: 'right', padding: '6px 10px', fontWeight: 600, color: 'var(--ink-mid)' }}>Y (px)</th>
-              <th style={{ textAlign: 'right', padding: '6px 10px', fontWeight: 600, color: 'var(--ink-mid)' }}>Time (ms)</th>
-              <th style={{ textAlign: 'right', padding: '6px 10px', fontWeight: 600, color: 'var(--ink-mid)' }}>&Delta;t (ms)</th>
+            <tr>
+              <th>Sample</th>
+              <th>X (px)</th>
+              <th>Y (px)</th>
+              <th>Time (ms)</th>
+              <th>&Delta;t (ms)</th>
             </tr>
           </thead>
           <tbody>
             {displayPoints.map((p, i) => (
-              <tr key={i} style={{ borderBottom: '1px solid var(--rule)' }}>
-                <td style={{ textAlign: 'right', padding: '5px 10px', color: 'var(--ink-muted)' }}>{i}</td>
-                <td style={{ textAlign: 'right', padding: '5px 10px', color: 'var(--ink)' }}>{p.x.toFixed(1)}</td>
-                <td style={{ textAlign: 'right', padding: '5px 10px', color: 'var(--ink)' }}>{p.y.toFixed(1)}</td>
-                <td style={{ textAlign: 'right', padding: '5px 10px', color: 'var(--ink)' }}>{p.timestamp.toFixed(1)}</td>
-                <td style={{ textAlign: 'right', padding: '5px 10px', color: 'var(--ink-mid)' }}>
-                  {i > 0 ? (p.timestamp - displayPoints[i - 1].timestamp).toFixed(1) : '\u2014'}
-                </td>
+              <tr key={i}>
+                <td>{i}</td>
+                <td>{p.x.toFixed(1)}</td>
+                <td>{p.y.toFixed(1)}</td>
+                <td>{p.timestamp.toFixed(1)}</td>
+                <td>{i > 0 ? (p.timestamp - displayPoints[i - 1].timestamp).toFixed(1) : '\u2014'}</td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
       {firstStroke.length > 20 && (
-        <p style={{ fontSize: 12, color: 'var(--ink-muted)', marginTop: 8, marginBottom: 0, fontStyle: 'italic' }}>
+        <p className="figure-caption">
           ...and {firstStroke.length - 20} more samples in this sub-trail alone.
         </p>
       )}
@@ -152,8 +159,10 @@ const SegmentsView = ({ data }) => {
   const trajectoryData = condition?.trajectoryData;
   const targets = condition?.targets;
 
+  // Older data predates the recorded layout and always used 800x600
+  const source = condition?.canvas ?? { width: 800, height: 600 };
   const CANVAS_W = 600;
-  const CANVAS_H = 450;
+  const CANVAS_H = Math.round(CANVAS_W * source.height / source.width);
   const c = useThemeColors();
   const segmentColor = (idx, n) => `hsl(${idx * 360 / n}, 55%, ${c?.dark ? 64 : 45}%)`;
 
@@ -162,20 +171,21 @@ const SegmentsView = ({ data }) => {
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = prepareCanvas(canvas, CANVAS_W, CANVAS_H);
+    const k = labelScale(canvas, CANVAS_W);
 
     ctx.clearRect(0, 0, CANVAS_W, CANVAS_H);
     ctx.fillStyle = c.card;
     ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
 
-    // Scale from 800x600 task canvas to our display canvas
-    const sx = CANVAS_W / 800;
-    const sy = CANVAS_H / 600;
+    // Scale from the task canvas to our display canvas
+    const sx = CANVAS_W / source.width;
+    const sy = CANVAS_H / source.height;
 
     const numSegments = trajectoryData.length;
     trajectoryData.forEach((stroke, idx) => {
       if (stroke.length < 2) return;
       ctx.strokeStyle = segmentColor(idx, numSegments);
-      ctx.lineWidth = 3;
+      ctx.lineWidth = 3 * k;
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
       ctx.beginPath();
@@ -189,7 +199,7 @@ const SegmentsView = ({ data }) => {
     // Draw targets
     targets.forEach((t) => {
       ctx.beginPath();
-      ctx.arc(t.x * sx, t.y * sy, 15, 0, 2 * Math.PI);
+      ctx.arc(t.x * sx, t.y * sy, 15 * k, 0, 2 * Math.PI);
       ctx.fillStyle = c.paper;
       ctx.fill();
       ctx.strokeStyle = c.ruleMed;
@@ -197,12 +207,12 @@ const SegmentsView = ({ data }) => {
       ctx.stroke();
 
       ctx.fillStyle = c.ink;
-      ctx.font = '600 12px -apple-system, system-ui, sans-serif';
+      ctx.font = `600 ${12 * k}px -apple-system, system-ui, sans-serif`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(t.label, t.x * sx, t.y * sy);
     });
-  }, [trajectoryData, targets, selectedCondition, c]);
+  }, [trajectoryData, targets, selectedCondition, c, CANVAS_W, CANVAS_H]);
 
   if (!condition || !trajectoryData) return null;
 
@@ -216,30 +226,24 @@ const SegmentsView = ({ data }) => {
   });
 
   return (
-    <div className="figure-panel not-prose" role="figure">
-      <h3 className="figure-title">Your path, segmented</h3>
+    <div className="figure-panel not-prose" role="figure" aria-label="Your path, segmented">
+      <p className="figure-title">Your path, segmented</p>
       <ConditionSelector data={data} selected={selectedCondition} onChange={setSelectedCondition} />
       <div style={chartFrame}>
         <canvas ref={canvasRef} width={CANVAS_W} height={CANVAS_H}
           style={canvasStyle(CANVAS_W, CANVAS_H)} />
       </div>
-      <div style={{ fontSize: 13, color: 'var(--ink-mid)', marginBottom: 12 }}>
+      <div className="figure-text" style={{ marginBottom: 12 }}>
         <strong>{trajectoryData.length} sub-trails</strong> extracted. Each color is a single goal-directed movement
         between consecutive targets.
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(160px, 1fr))', gap: 8 }}>
         {segmentStats.map((s, i) => (
-          <div key={i} style={{
-            padding: '8px 10px',
-            background: 'var(--card)',
-            borderRadius: 6,
-            fontSize: 12,
-            borderLeft: `3px solid ${segmentColor(i, segmentStats.length)}`
-          }}>
-            <div style={{ fontWeight: 600, color: 'var(--ink)', marginBottom: 2 }}>
+          <div key={i} className="segment-chip" style={{ borderLeftColor: segmentColor(i, segmentStats.length) }}>
+            <div className="segment-chip-title">
               {targets[i]?.label} &rarr; {targets[i + 1]?.label}
             </div>
-            <div style={{ color: 'var(--ink-mid)' }}>
+            <div>
               {s.points} samples &middot; {s.distance}px &middot; {s.duration}ms
             </div>
           </div>
@@ -281,12 +285,15 @@ const VelocityView = ({ data }) => {
     const canvas = canvasRef.current;
     if (!canvas || smoothedV.length === 0 || !c) return;
     const ctx = prepareCanvas(canvas, CANVAS_W, CANVAS_H);
+    const k = labelScale(canvas, CANVAS_W, 1.5);
 
     ctx.clearRect(0, 0, CANVAS_W, CANVAS_H);
     ctx.fillStyle = c.card;
     ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
 
-    const maxV = Math.max(...smoothedV) * 1.1;
+    const vStep = niceStep(Math.max(...smoothedV), 4);
+    const maxV = Math.ceil((Math.max(...smoothedV) * 1.05) / vStep) * vStep;
+    const vTicks = Math.round(maxV / vStep);
     const minT = velocities[0].t;
     const maxT = velocities[velocities.length - 1].t;
     const timeRange = maxT - minT || 1;
@@ -297,8 +304,8 @@ const VelocityView = ({ data }) => {
     // Grid lines
     ctx.strokeStyle = c.rule;
     ctx.lineWidth = 1;
-    for (let i = 0; i <= 4; i++) {
-      const y = PAD.top + (plotH * i / 4);
+    for (let i = 0; i <= vTicks; i++) {
+      const y = PAD.top + (plotH * i / vTicks);
       ctx.beginPath();
       ctx.moveTo(PAD.left, y);
       ctx.lineTo(PAD.left + plotW, y);
@@ -311,7 +318,7 @@ const VelocityView = ({ data }) => {
 
     // Velocity curve
     ctx.strokeStyle = c.rust;
-    ctx.lineWidth = 2.5;
+    ctx.lineWidth = 2.5 * k;
     ctx.lineJoin = 'round';
     ctx.beginPath();
     smoothedV.forEach((v, i) => {
@@ -335,7 +342,7 @@ const VelocityView = ({ data }) => {
 
     // Peak marker
     ctx.beginPath();
-    ctx.arc(peakX, peakY, 6, 0, 2 * Math.PI);
+    ctx.arc(peakX, peakY, 6 * k, 0, 2 * Math.PI);
     ctx.fillStyle = c.rust;
     ctx.fill();
     ctx.strokeStyle = c.card;
@@ -344,7 +351,7 @@ const VelocityView = ({ data }) => {
 
     // Peak annotation
     ctx.fillStyle = c.rust;
-    ctx.font = '600 12px -apple-system, system-ui, sans-serif';
+    ctx.font = `600 ${12 * k}px -apple-system, system-ui, sans-serif`;
     ctx.textAlign = 'center';
     const peakLabel = `Peak: ${(normalizedPeakTiming * 100).toFixed(0)}% through movement`;
     const labelX = Math.min(Math.max(peakX, PAD.left + 100), PAD.left + plotW - 100);
@@ -352,9 +359,9 @@ const VelocityView = ({ data }) => {
 
     // Y axis label
     ctx.fillStyle = c.inkMid;
-    ctx.font = '12px -apple-system, system-ui, sans-serif';
+    ctx.font = `${12 * k}px -apple-system, system-ui, sans-serif`;
     ctx.save();
-    ctx.translate(15, PAD.top + plotH / 2);
+    ctx.translate(10 + 5 * k, PAD.top + plotH / 2);
     ctx.rotate(-Math.PI / 2);
     ctx.textAlign = 'center';
     ctx.fillText('Velocity (px/s)', 0, 0);
@@ -362,39 +369,38 @@ const VelocityView = ({ data }) => {
 
     // X axis label
     ctx.textAlign = 'center';
-    ctx.fillText('Time (ms)', PAD.left + plotW / 2, CANVAS_H - 5);
+    ctx.fillText('Time into sub-trail (ms)', PAD.left + plotW / 2, CANVAS_H - 5);
 
     // Y tick labels
-    ctx.font = '11px "SF Mono", Menlo, monospace';
+    ctx.font = `${11 * k}px "SF Mono", Menlo, monospace`;
     ctx.textAlign = 'right';
-    for (let i = 0; i <= 4; i++) {
-      const val = (maxV * (4 - i) / 4).toFixed(0);
-      ctx.fillText(val, PAD.left - 8, PAD.top + plotH * i / 4 + 4);
+    for (let i = 0; i <= vTicks; i++) {
+      const val = Math.round(maxV - vStep * i).toLocaleString('en-US');
+      ctx.fillText(val, PAD.left - 8, PAD.top + plotH * i / vTicks + 4);
     }
 
     // X tick labels
     ctx.textAlign = 'center';
-    for (let i = 0; i <= 4; i++) {
-      const t = minT + timeRange * i / 4;
-      ctx.fillText(t.toFixed(0), toX(t), PAD.top + plotH + 18);
+    // Label elapsed time within the sub-trail at round intervals
+    const tStep = niceStep(timeRange, 4);
+    for (let t = 0; t <= timeRange + 0.001; t += tStep) {
+      ctx.fillText(String(Math.round(t)), toX(minT + t), PAD.top + plotH + 12 + 6 * k);
     }
   }, [smoothedV, velocities, peakIdx, normalizedPeakTiming, selectedSegment, selectedCondition, c]);
 
   if (!condition || !trajectoryData || !stroke || smoothedV.length === 0) return null;
 
   return (
-    <div className="figure-panel not-prose" role="figure">
-      <h3 className="figure-title">Velocity profile</h3>
+    <div className="figure-panel not-prose" role="figure" aria-label="Velocity profile">
+      <p className="figure-title">Velocity profile</p>
       <ConditionSelector data={data} selected={selectedCondition} onChange={setSelectedCondition} />
-      <div style={{ marginBottom: 12, display: 'flex', alignItems: 'center', gap: 12 }}>
-        <label style={{ fontSize: 13, fontWeight: 600, color: 'var(--ink-mid)' }}>Sub-trail:</label>
+      <div className="figure-toolbar" style={{ justifyContent: 'flex-start' }}>
+        <label className="figure-text" htmlFor="velocity-subtrail" style={{ fontWeight: 600 }}>Sub-trail</label>
         <select
+          id="velocity-subtrail"
+          className="select"
           value={selectedSegment}
           onChange={(e) => setSelectedSegment(Number(e.target.value))}
-          style={{
-            padding: '4px 8px', borderRadius: 4, border: '1px solid var(--rule-med)',
-            fontSize: 13, background: 'var(--paper)', color: 'var(--ink)',
-          }}
         >
           {trajectoryData.map((_, i) => (
             <option key={i} value={i}>
@@ -407,7 +413,7 @@ const VelocityView = ({ data }) => {
         <canvas ref={canvasRef} width={CANVAS_W} height={CANVAS_H}
           style={canvasStyle(CANVAS_W, CANVAS_H)} />
       </div>
-      <div style={{ fontSize: 13, color: 'var(--ink-mid)' }}>
+      <div className="figure-text">
         Peak velocity of <strong>{smoothedV[peakIdx]?.toFixed(0)} px/s</strong> occurs
         at <strong>{(normalizedPeakTiming * 100).toFixed(0)}%</strong> of the way through this sub-trail.
         Try selecting different sub-trails to see how consistent (or inconsistent) the timing is.
@@ -466,6 +472,7 @@ const PeakTimingView = ({ data }) => {
     const canvas = canvasRef.current;
     if (!canvas || conditions.length === 0 || !c) return;
     const ctx = prepareCanvas(canvas, CANVAS_W, CANVAS_H);
+    const k = labelScale(canvas, CANVAS_W, 1.3);
     ctx.clearRect(0, 0, CANVAS_W, CANVAS_H);
     ctx.fillStyle = c.card;
     ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
@@ -485,9 +492,9 @@ const PeakTimingView = ({ data }) => {
 
     // X axis labels
     ctx.fillStyle = c.inkMid;
-    ctx.font = '11px "SF Mono", Menlo, monospace';
+    ctx.font = `${11 * k}px "SF Mono", Menlo, monospace`;
     ctx.textAlign = 'center';
-    for (let i = 0; i <= 10; i++) {
+    for (let i = 0; i <= 10; i += k > 1.15 ? 2 : 1) {
       ctx.fillText((i * 10) + '%', toX(i / 10), CANVAS_H - 10);
     }
 
@@ -504,7 +511,7 @@ const PeakTimingView = ({ data }) => {
 
       // Row label
       ctx.fillStyle = c.ink;
-      ctx.font = '600 13px -apple-system, system-ui, sans-serif';
+      ctx.font = `600 ${13 * k}px -apple-system, system-ui, sans-serif`;
       ctx.textAlign = 'right';
       ctx.fillText(labels[key] || key, PAD.left - 14, centerY + 4);
 
@@ -512,7 +519,7 @@ const PeakTimingView = ({ data }) => {
       cd.timings.forEach((t, i) => {
         ctx.beginPath();
         const jitter = (((i * 7 + 3) % 11) / 11 - 0.5) * 20;
-        ctx.arc(toX(t), centerY + jitter, 5, 0, 2 * Math.PI);
+        ctx.arc(toX(t), centerY + jitter, 5 * k, 0, 2 * Math.PI);
         ctx.globalAlpha = 0.45;
         ctx.fillStyle = color;
         ctx.fill();
@@ -532,7 +539,7 @@ const PeakTimingView = ({ data }) => {
 
       // Mean label
       ctx.fillStyle = color;
-      ctx.font = '600 11px "SF Mono", Menlo, monospace';
+      ctx.font = `600 ${11 * k}px "SF Mono", Menlo, monospace`;
       ctx.textAlign = 'center';
       ctx.fillText(`\u03BC = ${(cd.meanTiming * 100).toFixed(1)}%`, toX(cd.meanTiming), centerY - rowH / 2);
     });
@@ -541,35 +548,37 @@ const PeakTimingView = ({ data }) => {
   if (conditions.length === 0) return null;
 
   return (
-    <div className="figure-panel not-prose" role="figure">
-      <h3 className="figure-title">Peak velocity timing across sub-trails</h3>
+    <div className="figure-panel not-prose" role="figure" aria-label="Peak velocity timing across sub-trails">
+      <p className="figure-title">Peak velocity timing across sub-trails</p>
       <div style={chartFrame}>
         <canvas ref={canvasRef} width={CANVAS_W} height={CANVAS_H}
           style={canvasStyle(CANVAS_W, CANVAS_H)} />
       </div>
 
-      <div style={{ fontSize: 13, color: 'var(--ink-mid)' }}>
-        <p style={{ margin: '0 0 8px 0' }}>
+      <div className="figure-text">
+        <p>
           Each dot is one sub-trail&rsquo;s normalized peak velocity timing &mdash; where in the movement
           you reached your fastest speed. The vertical line marks the mean.
         </p>
         {hasComparison ? (
-          <div style={{ display: 'flex', gap: 24, flexWrap: 'wrap' }}>
+          <dl className="condition-summary">
             <div>
-              <span style={{ color: 'var(--ink-mid)', fontWeight: 700 }}>Numbers:</span>{' '}
-              mean peak at {(conditionData.numbers?.meanTiming * 100).toFixed(1)}%,
-              avg speed {conditionData.numbers?.avgVelocity.toFixed(0)} px/s
+              <dt className="series-low">Numbers</dt>
+              <dd>
+                mean peak at {(conditionData.numbers?.meanTiming * 100).toFixed(1)}%,
+                avg speed {conditionData.numbers?.avgVelocity.toFixed(0)} px/s
+              </dd>
             </div>
             <div>
-              <span style={{ color: 'var(--rust)', fontWeight: 700 }}>Alternating:</span>{' '}
-              mean peak at {(conditionData.alternating?.meanTiming * 100).toFixed(1)}%,
-              avg speed {conditionData.alternating?.avgVelocity.toFixed(0)} px/s
+              <dt className="series-high">Alternating</dt>
+              <dd>
+                mean peak at {(conditionData.alternating?.meanTiming * 100).toFixed(1)}%,
+                avg speed {conditionData.alternating?.avgVelocity.toFixed(0)} px/s
+              </dd>
             </div>
-          </div>
+          </dl>
         ) : (
-          <p style={{ margin: 0, fontStyle: 'italic' }}>
-            Complete both conditions to compare timing across cognitive loads.
-          </p>
+          <p>Complete both conditions to compare timing across cognitive loads.</p>
         )}
       </div>
     </div>
@@ -579,8 +588,8 @@ const PeakTimingView = ({ data }) => {
 // ============ Waiting State ============
 
 const WaitingPlaceholder = ({ title, message }) => (
-  <div className="figure-panel figure-waiting not-prose" role="figure">
-    <h3 className="figure-title" style={{ marginBottom: 0 }}>{title}</h3>
+  <div className="figure-panel figure-waiting not-prose" role="figure" aria-label={title}>
+    <p className="figure-title" style={{ marginBottom: 0 }}>{title}</p>
     <p>{message || 'Complete the Connect the Dots task above to see your data here.'}</p>
   </div>
 );

@@ -63,7 +63,8 @@ const bodyId = `${id}-details`;
 	.entry {
 		padding: 1.125rem 0;
 	}
-	.entry + .entry {
+	/* ~ rather than +: Astro may place this component's script between entries */
+	.entry ~ .entry {
 		border-top: 1px solid var(--rule);
 	}
 

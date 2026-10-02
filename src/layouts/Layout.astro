@@ -93,17 +93,22 @@ const nav = [
 	const root = document.documentElement;
 	const systemDark = window.matchMedia('(prefers-color-scheme: dark)');
 	const isDark = () => (root.dataset.theme ? root.dataset.theme === 'dark' : systemDark.matches);
-	const syncLabel = () => toggle?.setAttribute('aria-label', isDark() ? 'Switch to light theme' : 'Switch to dark theme');
+	const themeColors = document.querySelectorAll('meta[name="theme-color"]');
+	const sync = () => {
+		toggle?.setAttribute('aria-label', isDark() ? 'Switch to light theme' : 'Switch to dark theme');
+		// Browser chrome follows the page, including a manual choice
+		themeColors.forEach((meta) => meta.setAttribute('content', isDark() ? '#1B1916' : '#F0EDE8'));
+	};
 
-	syncLabel();
-	systemDark.addEventListener('change', syncLabel);
+	sync();
+	systemDark.addEventListener('change', sync);
 	toggle?.addEventListener('click', () => {
 		const next = isDark() ? 'light' : 'dark';
 		root.dataset.theme = next;
 		try {
 			localStorage.setItem('theme', next);
 		} catch {}
-		syncLabel();
+		sync();
 	});
 </script>
 

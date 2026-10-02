@@ -216,6 +216,11 @@ button, a, select, input, [onClick] {
     grid-template-columns: 6.5rem 1fr;
   }
 }
+/* The list clips overflow for its rounded corners, so draw focus inside */
+a.post-row:focus-visible {
+  outline-offset: -3px;
+  border-radius: 12px;
+}
 a.post-row:hover {
   background-color: var(--card-hover);
 }
@@ -371,8 +376,8 @@ a.post-row:hover .post-title {
 
 .figure-panel {
   counter-increment: figure;
-  margin: 2rem -0.75rem;
-  padding: 1.25rem;
+  margin: 2rem -1rem;
+  padding: 1rem 0.875rem;
   background: var(--figure);
   border-radius: 14px;
   font-family: var(--sans);
@@ -412,14 +417,67 @@ a.post-row:hover .post-title {
   margin: 0.75rem 0 0;
 }
 
-.figure-caption-numbered::before {
-  content: "Figure " counter(figure) ". ";
-  color: var(--rust);
+.figure-text {
+  font-size: 0.8125rem;
+  line-height: 1.6;
+  color: var(--ink-mid);
+}
+.figure-text p {
+  margin: 0 0 0.5rem;
+}
+.figure-text p:last-child {
+  margin-bottom: 0;
+}
+.figure-text strong {
+  color: var(--ink);
   font-weight: 600;
 }
-.figure-caption strong {
-  color: var(--ink-mid);
+
+.condition-summary {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+}
+.condition-summary dt {
+  display: inline;
   font-weight: 600;
+}
+.condition-summary dt::after {
+  content: ": ";
+}
+.condition-summary dd {
+  display: inline;
+  margin: 0;
+}
+.series-low {
+  color: var(--ink);
+}
+.series-high {
+  color: var(--rust);
+}
+
+.segment-chip {
+  padding: 0.5rem 0.625rem;
+  background: var(--card);
+  border-radius: 6px;
+  border-left: 3px solid var(--rule-med);
+  font-size: 0.75rem;
+  color: var(--ink-mid);
+}
+.segment-chip-title {
+  font-weight: 600;
+  color: var(--ink);
+  margin-bottom: 2px;
+}
+
+.select {
+  font: inherit;
+  font-size: 0.8125rem;
+  padding: 0.3rem 0.5rem;
+  border-radius: 6px;
+  border: 1px solid var(--rule-med);
+  background: var(--card);
+  color: var(--ink);
 }
 
 .figure-waiting {
@@ -450,6 +508,7 @@ a.post-row:hover .post-title {
   border-radius: 999px;
 }
 .segmented button {
+  white-space: nowrap;
   font: inherit;
   font-size: 0.8125rem;
   font-weight: 500;
@@ -574,6 +633,22 @@ a.post-row:hover .post-title {
 .data-table td:first-child {
   color: var(--ink);
   font-weight: 500;
+}
+.data-table-mono {
+  font-family: "SF Mono", Menlo, monospace;
+  font-size: 0.75rem;
+}
+.data-table-mono th,
+.data-table-mono td {
+  text-align: right;
+}
+.data-table-mono td {
+  color: var(--ink);
+}
+.data-table-mono td:first-child,
+.data-table-mono td:last-child {
+  color: var(--ink-muted);
+  font-weight: 400;
 }
 
 .condition-tracker {
