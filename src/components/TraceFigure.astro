@@ -1,0 +1,46 @@
+---
+interface Props {
+	/** Number of reaches to draw; phones get fewer so the targets stay legible */
+	reaches?: number;
+	class?: string;
+}
+
+const { reaches: count = 5, class: className } = Astro.props;
+
+// Trail Making Test, alternating condition: 1 → A → 2 → B → 3 → C.
+// Each reach takes the same time and eases in and out, like a real hand.
+const SEGMENT_S = 0.5;
+const START_S = 0.3;
+const allTargets = [
+	{ x: 22, y: 88, label: '1' },
+	{ x: 150, y: 30, label: 'A' },
+	{ x: 300, y: 72, label: '2' },
+	{ x: 418, y: 22, label: 'B' },
+	{ x: 570, y: 92, label: '3' },
+	{ x: 697, y: 46, label: 'C' },
+];
+// Control points for each reach, slightly uneven like a real hand
+const allReaches = [
+	'M22 88 C 62 92, 108 28, 150 30',
+	'M150 30 C 196 32, 252 80, 300 72',
+	'M300 72 C 344 64, 380 18, 418 22',
+	'M418 22 C 462 26, 520 100, 570 92',
+	'M570 92 C 616 84, 664 40, 697 46',
+];
+
+const reaches = allReaches.slice(0, count);
+const targets = allTargets.slice(0, count + 1);
+const width = targets[targets.length - 1].x + 23;
+---
+
+<svg class:list={['trace-figure w-full h-auto overflow-visible text-vero-accent', className]} viewBox={`0 0 ${width} 116`} aria-hidden="true" style={`--segment: ${SEGMENT_S}s;`}>
+	{reaches.map((d, i) => (
+		<path class="trace-path" d={d} pathLength="1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style={`--reach: ${START_S + i * SEGMENT_S}s`} />
+	))}
+	{targets.map((t, i) => (
+		<g class="trace-target" style={`--hit: ${START_S + i * SEGMENT_S}s`}>
+			<circle cx={t.x} cy={t.y} r="15" stroke-width="1.5" />
+			<text x={t.x} y={t.y} text-anchor="middle" dominant-baseline="central" font-family="Newsreader, Georgia, serif" font-size="15">{t.label}</text>
+		</g>
+	))}
+</svg>

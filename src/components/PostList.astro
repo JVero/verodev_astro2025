@@ -2,6 +2,14 @@
 import { getCollection } from 'astro:content';
 import { formatDate, isoDate } from '../lib/dates';
 
+interface Props {
+	/** Heading level for post titles, so the outline stays correct on each page */
+	headingLevel?: 2 | 3;
+}
+
+const { headingLevel = 3 } = Astro.props;
+const Heading = `h${headingLevel}`;
+
 const posts = (await getCollection('blog', ({ data }) => !data.draft))
 	.sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
 ---
@@ -12,7 +20,7 @@ const posts = (await getCollection('blog', ({ data }) => !data.draft))
 			<a href={`/blog/${post.id}`} class="post-row">
 				<time class="post-date" datetime={isoDate(post.data.date)}>{formatDate(post.data.date)}</time>
 				<div>
-					<h3 class="post-title">{post.data.title}</h3>
+					<Heading class="post-title">{post.data.title}</Heading>
 					<p class="mt-1.5 text-[0.9375rem] leading-relaxed text-vero-text-mid">{post.data.description}</p>
 					{post.data.tags?.includes('interactive') && (
 						<p class="post-tag mt-3">Interactive</p>
@@ -21,10 +29,10 @@ const posts = (await getCollection('blog', ({ data }) => !data.draft))
 			</a>
 		</li>
 	))}
-	<li class="post-row bg-vero-bg/40" aria-label="Upcoming post">
+	<li class="post-row bg-vero-bg/40">
 		<span class="post-date">Coming soon</span>
 		<div>
-			<h3 class="post-title text-vero-text-mid">What I am doing for my PhD thesis</h3>
+			<Heading class="post-title text-vero-text-mid">What I am doing for my PhD thesis</Heading>
 			<p class="mt-1.5 text-[0.9375rem] leading-relaxed text-vero-text-muted">Exploring how humans control their movement in an unsupervised setting with visual feedback.</p>
 		</div>
 	</li>

@@ -9,8 +9,9 @@
   }
 
   function initSidenotes() {
-    const SIDENOTE_COL_WIDTH = 220;
-    const SIDENOTE_GAP = 32; // space between the article card and the note column
+    const SIDENOTE_MAX_WIDTH = 220;
+    const SIDENOTE_MIN_WIDTH = 160;
+    const SIDENOTE_GAP = 28; // space between the article card and the note column
     const EDGE_MARGIN = 16;
 
     const container = document.querySelector('.prose-vero');
@@ -37,9 +38,14 @@
       return card.getBoundingClientRect().right - container.getBoundingClientRect().right + SIDENOTE_GAP;
     }
 
+    // Width the note column can take in the right margin, capped at the max
+    function noteWidth() {
+      const space = document.documentElement.clientWidth - card.getBoundingClientRect().right - SIDENOTE_GAP - EDGE_MARGIN;
+      return Math.min(SIDENOTE_MAX_WIDTH, Math.floor(space));
+    }
+
     function isWide() {
-      const right = container.getBoundingClientRect().right + noteOffset() + SIDENOTE_COL_WIDTH;
-      return right + EDGE_MARGIN <= document.documentElement.clientWidth;
+      return noteWidth() >= SIDENOTE_MIN_WIDTH;
     }
 
     function positionSidenotes() {
@@ -55,7 +61,8 @@
       sidenotesDiv.style.position = 'absolute';
       sidenotesDiv.style.top = '0';
       sidenotesDiv.style.left = `calc(100% + ${noteOffset()}px)`;
-      sidenotesDiv.style.width = `${SIDENOTE_COL_WIDTH}px`;
+      const width = noteWidth();
+      sidenotesDiv.style.width = `${width}px`;
 
       const containerRect = container.getBoundingClientRect();
       const containerTop = containerRect.top + window.scrollY;
@@ -72,7 +79,7 @@
 
         sn.style.position = 'absolute';
         sn.style.top = `${top}px`;
-        sn.style.width = `${SIDENOTE_COL_WIDTH}px`;
+        sn.style.width = `${width}px`;
 
         // Use actual rendered height for overlap avoidance
         lastBottom = top + sn.offsetHeight + 8;

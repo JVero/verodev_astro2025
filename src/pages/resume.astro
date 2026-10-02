@@ -1,5 +1,6 @@
 ---
 import Layout from '../layouts/Layout.astro';
+import ResumeEntry from '../components/ResumeEntry.astro';
 
 const education = [
 	{
@@ -111,58 +112,18 @@ const additional = [
 			</ul>
 		</header>
 
-		<div class="bg-vero-card rounded-xl border border-vero-border shadow-paper px-6 py-8 sm:px-10 sm:py-10 space-y-12">
+		<div class="resume-card bg-vero-card rounded-xl border border-vero-border shadow-paper px-6 py-8 sm:px-10 sm:py-10 space-y-12">
 			<section aria-labelledby="education">
-				<h2 id="education" class="section-heading mb-5">Education</h2>
-				<div class="space-y-3">
-					{education.map((e) => (
-						<details class="resume-entry">
-							<summary>
-								<span class="entry-dates">{e.dates}</span>
-								<span class="entry-main">
-									<span class="entry-title">{e.title}</span>
-									<span class="block text-sm text-vero-text-mid">{e.org}</span>
-									<span class="block mt-1 text-sm text-vero-text-muted">{e.note}</span>
-								</span>
-								<svg class="entry-chevron" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4" /></svg>
-							</summary>
-							<div class="entry-body">
-								{e.details.map((d) => (
-									<div>
-										<h3 class="entry-subhead">{d.heading}</h3>
-										{d.items ? <ul class="entry-list">{d.items.map((i) => <li>{i}</li>)}</ul> : <p>{d.text}</p>}
-									</div>
-								))}
-							</div>
-						</details>
-					))}
+				<h2 id="education" class="section-heading mb-2">Education</h2>
+				<div>
+					{education.map((e, i) => <ResumeEntry id={`education-${i}`} {...e} />)}
 				</div>
 			</section>
 
 			<section aria-labelledby="research">
-				<h2 id="research" class="section-heading mb-5">Research experience</h2>
-				<div class="space-y-3">
-					{research.map((r) => (
-						<details class="resume-entry">
-							<summary>
-								<span class="entry-dates">{r.dates}</span>
-								<span class="entry-main">
-									<span class="entry-title">{r.title}</span>
-									<span class="block text-sm text-vero-text-mid">{r.org}</span>
-									<ul class="entry-list mt-3">{r.highlights.map((h) => <li>{h}</li>)}</ul>
-								</span>
-								<svg class="entry-chevron" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4" /></svg>
-							</summary>
-							<div class="entry-body">
-								{r.details.map((d) => (
-									<div>
-										<h3 class="entry-subhead">{d.heading}</h3>
-										{d.items ? <ul class="entry-list">{d.items.map((i) => <li>{i}</li>)}</ul> : <p>{d.text}</p>}
-									</div>
-								))}
-							</div>
-						</details>
-					))}
+				<h2 id="research" class="section-heading mb-2">Research experience</h2>
+				<div>
+					{research.map((r, i) => <ResumeEntry id={`research-${i}`} {...r} />)}
 				</div>
 			</section>
 
@@ -193,11 +154,11 @@ const additional = [
 			<div class="grid gap-12 sm:grid-cols-2 sm:gap-10">
 				<section aria-labelledby="interests">
 					<h2 id="interests" class="section-heading mb-5">Research interests</h2>
-					<ul class="entry-list">{interests.map((i) => <li>{i}</li>)}</ul>
+					<ul class="dot-list">{interests.map((i) => <li>{i}</li>)}</ul>
 				</section>
 				<section aria-labelledby="additional">
 					<h2 id="additional" class="section-heading mb-5">Additional information</h2>
-					<ul class="entry-list">{additional.map((i) => <li>{i}</li>)}</ul>
+					<ul class="dot-list">{additional.map((i) => <li>{i}</li>)}</ul>
 				</section>
 			</div>
 		</div>
@@ -205,158 +166,18 @@ const additional = [
 </Layout>
 
 <style>
+	.resume-card {
+		--gutter: 8.75rem;
+	}
+
 	.resume-row {
 		display: grid;
 		gap: 0.25rem 1.5rem;
 	}
 	@media (min-width: 640px) {
 		.resume-row {
-			grid-template-columns: 8.75rem 1fr;
+			grid-template-columns: var(--gutter) 1fr;
 		}
-	}
-
-	.resume-entry {
-		border: 1px solid var(--rule);
-		border-radius: 10px;
-		transition: border-color 0.15s ease, background-color 0.15s ease;
-	}
-	.resume-entry:hover {
-		border-color: var(--rule-med);
-	}
-	.resume-entry[open] {
-		background-color: #FAF7F3;
-		border-color: var(--rule-med);
-	}
-
-	.resume-entry summary {
-		display: grid;
-		gap: 0.25rem 1.5rem;
-		grid-template-columns: 1fr auto;
-		padding: 1rem 1.25rem;
-		cursor: pointer;
-		list-style: none;
-		border-radius: 10px;
-	}
-	.resume-entry summary::-webkit-details-marker {
-		display: none;
-	}
-	@media (min-width: 640px) {
-		.resume-entry summary {
-			grid-template-columns: 7.5rem 1fr auto;
-		}
-	}
-
-	.entry-dates {
-		font-size: 0.8125rem;
-		color: var(--ink-muted);
-		font-variant-numeric: tabular-nums;
-		padding-top: 0.2rem;
-		white-space: nowrap;
-	}
-	.entry-main {
-		display: block;
-		grid-column: 1 / -1;
-		grid-row: 2;
-	}
-	@media (min-width: 640px) {
-		.entry-main {
-			grid-column: auto;
-			grid-row: auto;
-		}
-	}
-	@media (min-width: 640px) {
-		.entry-dates {
-			grid-column: auto;
-		}
-	}
-
-	.entry-title {
-		display: block;
-		font-family: var(--serif);
-		font-size: 1.1875rem;
-		line-height: 1.35;
-		color: var(--ink);
-		transition: color 0.15s ease;
-	}
-	.resume-entry summary:hover .entry-title {
-		color: var(--rust);
-	}
-
-	.entry-chevron {
-		width: 1rem;
-		height: 1rem;
-		margin-top: 0.3rem;
-		color: var(--ink-muted);
-		transition: transform 0.2s ease, color 0.15s ease;
-		grid-row: 1;
-		grid-column: 2;
-	}
-	@media (min-width: 640px) {
-		.entry-chevron {
-			grid-row: auto;
-			grid-column: auto;
-		}
-	}
-	.resume-entry summary:hover .entry-chevron {
-		color: var(--rust);
-	}
-	.resume-entry[open] .entry-chevron {
-		transform: rotate(180deg);
-		color: var(--rust);
-	}
-
-	.entry-body {
-		display: grid;
-		gap: 1rem;
-		margin: 0 1.25rem;
-		padding: 1rem 0 1.25rem;
-		border-top: 1px solid var(--rule);
-		font-size: 0.9375rem;
-		line-height: 1.65;
-		color: var(--ink-mid);
-		animation: entry-open 0.25s ease-out;
-	}
-	@media (min-width: 640px) {
-		.entry-body {
-			padding-left: 9rem;
-		}
-	}
-	@keyframes entry-open {
-		from { opacity: 0; transform: translateY(-4px); }
-	}
-	@media (prefers-reduced-motion: reduce) {
-		.entry-body { animation: none; }
-	}
-
-	.entry-subhead {
-		font-size: 0.8125rem;
-		font-weight: 600;
-		color: var(--ink);
-		margin-bottom: 0.35rem;
-	}
-
-	.entry-list {
-		font-size: 0.9375rem;
-		line-height: 1.6;
-		color: var(--ink-mid);
-	}
-	.entry-list li {
-		position: relative;
-		padding-left: 1rem;
-	}
-	.entry-list li + li {
-		margin-top: 0.3rem;
-	}
-	.entry-list li::before {
-		content: "";
-		position: absolute;
-		left: 0;
-		top: 0.62em;
-		width: 4px;
-		height: 4px;
-		border-radius: 999px;
-		background: var(--rust);
-		opacity: 0.7;
 	}
 
 	.publication :global(strong) {

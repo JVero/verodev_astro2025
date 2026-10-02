@@ -1,43 +1,14 @@
 ---
 import Layout from '../layouts/Layout.astro';
 import PostList from '../components/PostList.astro';
-
-// Trail Making Test, alternating condition: 1 → A → 2 → B → 3 → C.
-// Each segment takes the same time and eases in and out, like a real reach.
-const SEGMENT_S = 0.5;
-const START_S = 0.3;
-const targets = [
-	{ x: 22, y: 88, label: '1' },
-	{ x: 150, y: 30, label: 'A' },
-	{ x: 300, y: 72, label: '2' },
-	{ x: 418, y: 22, label: 'B' },
-	{ x: 570, y: 92, label: '3' },
-	{ x: 697, y: 46, label: 'C' },
-];
-// Control points for each reach, slightly uneven like a real hand
-const reaches = [
-	'M22 88 C 62 92, 108 28, 150 30',
-	'M150 30 C 196 32, 252 80, 300 72',
-	'M300 72 C 344 64, 380 18, 418 22',
-	'M418 22 C 462 26, 520 100, 570 92',
-	'M570 92 C 616 84, 664 40, 697 46',
-];
+import TraceFigure from '../components/TraceFigure.astro';
 ---
 
 <Layout>
 	<main class="max-w-3xl mx-auto px-6 pt-14 pb-8 sm:pt-20">
 		<section class="mb-20">
-			<svg class="trace-figure w-full h-auto mb-10 overflow-visible" viewBox="0 0 720 116" aria-hidden="true" style={`--segment: ${SEGMENT_S}s;`}>
-				{reaches.map((d, i) => (
-					<path class="trace-path" d={d} pathLength="1" fill="none" stroke="#9C4430" stroke-width="2" stroke-linecap="round" style={`--reach: ${START_S + i * SEGMENT_S}s`} />
-				))}
-				{targets.map((t, i) => (
-					<g class="trace-target" style={`--hit: ${START_S + i * SEGMENT_S}s`}>
-						<circle cx={t.x} cy={t.y} r="15" stroke-width="1.5" />
-						<text x={t.x} y={t.y} text-anchor="middle" dominant-baseline="central" font-family="Newsreader, Georgia, serif" font-size="15">{t.label}</text>
-					</g>
-				))}
-			</svg>
+			<TraceFigure class="hidden sm:block mb-10" />
+			<TraceFigure class="sm:hidden mb-8" reaches={3} />
 
 			<h1 class="font-serif text-[2.75rem] sm:text-[3.25rem] leading-none text-vero-text" style="letter-spacing: -0.03em;">Joe Vero</h1>
 			<p class="mt-5 max-w-[30ch] font-serif text-[1.5rem] sm:text-[1.75rem] leading-snug text-vero-text-mid" style="letter-spacing: -0.012em; text-wrap: balance;">
@@ -45,10 +16,10 @@ const reaches = [
 			</p>
 			<div class="mt-8 max-w-[62ch] space-y-4 text-base leading-[1.75] text-vero-text-mid">
 				<p>
-					I am a PhD student in the Department of Psychology at Rutgers University. My research interests are in the area of motor control and human movement. I primarily use consumer-grade sensors to study human movement and motor control.
+					I'm a PhD student in the Department of Psychology at Rutgers University. I study motor control and human movement, mostly with consumer-grade sensors.
 				</p>
 				<p>
-					I am interested in understanding how humans control their movement and how this control is influenced by the environment. I am also interested in understanding how humans control their movement in typical and atypical populations.
+					I want to understand how people control their movement, how the environment shapes that control, and how it differs between typical and atypical populations.
 				</p>
 			</div>
 		</section>

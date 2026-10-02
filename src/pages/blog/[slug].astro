@@ -2,6 +2,7 @@
 import { getCollection, render } from 'astro:content';
 import Layout from '../../layouts/Layout.astro';
 import SidenotesInit from '../../components/SidenotesInit.astro';
+import CiteThis from '../../components/CiteThis.astro';
 import { formatDate, isoDate } from '../../lib/dates';
 
 export async function getStaticPaths() {
@@ -40,6 +41,7 @@ const interactive = post.data.tags?.includes('interactive');
         <div class="prose prose-vero max-w-none">
           <Content />
         </div>
+        <CiteThis title={post.data.title} date={post.data.date} slug={post.id} />
       </div>
       <SidenotesInit />
     </article>
@@ -51,9 +53,9 @@ const interactive = post.data.tags?.includes('interactive');
             <span class="text-sm text-vero-text-muted">Previous</span>
             <span class="mt-1 block font-serif text-lg leading-snug text-vero-text group-hover:text-vero-accent transition-colors">{prev.data.title}</span>
           </a>
-        ) : <span />}
+        ) : null}
         {next && (
-          <a href={`/blog/${next.id}`} class="group rounded-xl border border-vero-border bg-vero-card/60 px-5 py-4 sm:text-right hover:border-vero-border-med hover:bg-vero-card transition-colors">
+          <a href={`/blog/${next.id}`} class="group sm:col-start-2 rounded-xl border border-vero-border bg-vero-card/60 px-5 py-4 sm:text-right hover:border-vero-border-med hover:bg-vero-card transition-colors">
             <span class="text-sm text-vero-text-muted">Next</span>
             <span class="mt-1 block font-serif text-lg leading-snug text-vero-text group-hover:text-vero-accent transition-colors">{next.data.title}</span>
           </a>

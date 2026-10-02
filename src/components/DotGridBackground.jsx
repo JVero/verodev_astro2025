@@ -1,4 +1,5 @@
 import React, { useRef, useEffect } from 'react';
+import { onThemeChange } from '../lib/theme';
 
 // Configuration
 const DOT_SPACING = 16; // pixels between dot centers
@@ -8,9 +9,7 @@ const MAX_DISTANCE_SQ = MAX_DISTANCE * MAX_DISTANCE;
 const STRENGTH = 12; // How much dots move
 const EASING = 0.14; // How quickly dots return to position
 
-// Resting dots are warm stone; dots near the cursor warm toward the rust accent
-const REST = [216, 211, 203];
-const NEAR = [196, 150, 132];
+const hexToRgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
 
 const DotGridBackground = () => {
   const canvasRef = useRef(null);
@@ -23,6 +22,16 @@ const DotGridBackground = () => {
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const finePointer = window.matchMedia('(pointer: fine)').matches;
     const interactive = !reduceMotion && finePointer;
+
+    // Resting dots use the rule color; dots near the cursor warm toward the accent
+    let REST = [216, 211, 203];
+    let NEAR = [196, 150, 132];
+    const readColors = () => {
+      const styles = getComputedStyle(document.documentElement);
+      REST = hexToRgb(styles.getPropertyValue('--dot').trim() || '#D8D3CB');
+      NEAR = hexToRgb(styles.getPropertyValue('--dot-near').trim() || '#C49684');
+    };
+    readColors();
 
     let dots = [];
     let width = 0;
@@ -118,8 +127,14 @@ const DotGridBackground = () => {
       wake();
     };
 
+    const handleThemeChange = () => {
+      readColors();
+      draw();
+    };
+
     resize();
     window.addEventListener('resize', resize);
+    const stopWatchingTheme = onThemeChange(handleThemeChange);
     if (interactive) {
       window.addEventListener('mousemove', handleMouseMove, { passive: true });
       document.documentElement.addEventListener('mouseleave', handleMouseLeave);
@@ -127,6 +142,7 @@ const DotGridBackground = () => {
 
     return () => {
       window.removeEventListener('resize', resize);
+      stopWatchingTheme();
       window.removeEventListener('mousemove', handleMouseMove);
       document.documentElement.removeEventListener('mouseleave', handleMouseLeave);
       if (frame !== null) cancelAnimationFrame(frame);
