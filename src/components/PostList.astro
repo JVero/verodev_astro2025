@@ -1,0 +1,31 @@
+---
+import { getCollection } from 'astro:content';
+import { formatDate, isoDate } from '../lib/dates';
+
+const posts = (await getCollection('blog', ({ data }) => !data.draft))
+	.sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
+---
+
+<ol class="post-list bg-vero-card border border-vero-border rounded-xl shadow-paper overflow-hidden">
+	{posts.map((post) => (
+		<li>
+			<a href={`/blog/${post.id}`} class="post-row">
+				<time class="post-date" datetime={isoDate(post.data.date)}>{formatDate(post.data.date)}</time>
+				<div>
+					<h3 class="post-title">{post.data.title}</h3>
+					<p class="mt-1.5 text-[0.9375rem] leading-relaxed text-vero-text-mid">{post.data.description}</p>
+					{post.data.tags?.includes('interactive') && (
+						<p class="post-tag mt-3">Interactive</p>
+					)}
+				</div>
+			</a>
+		</li>
+	))}
+	<li class="post-row bg-vero-bg/40" aria-label="Upcoming post">
+		<span class="post-date">Coming soon</span>
+		<div>
+			<h3 class="post-title text-vero-text-mid">What I am doing for my PhD thesis</h3>
+			<p class="mt-1.5 text-[0.9375rem] leading-relaxed text-vero-text-muted">Exploring how humans control their movement in an unsupervised setting with visual feedback.</p>
+		</div>
+	</li>
+</ol>

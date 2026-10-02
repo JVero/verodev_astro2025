@@ -3,9 +3,29 @@
 
 @config "../tailwind.config.mjs";
 
+:root {
+  --paper: #F0EDE8;
+  --card: #FDFCFA;
+  --ink: #1A1816;
+  --ink-mid: #5C5852;
+  --ink-muted: #857F77;
+  --rule: #EBE8E3;
+  --rule-med: #DDD9D2;
+  --rust: #9C4430;
+  --rust-deep: #7A3526;
+  --rust-wash: #F4E9E4;
+  --serif: "Newsreader", ui-serif, Georgia, serif;
+  --sans: -apple-system, system-ui, "Segoe UI", sans-serif;
+}
+
 * {
   box-sizing: border-box;
   -webkit-tap-highlight-color: transparent;
+}
+
+html {
+  scroll-padding-top: 5rem;
+  text-rendering: optimizeLegibility;
 }
 
 button, a, select, input, [onClick] {
@@ -16,14 +36,20 @@ button, a, select, input, [onClick] {
   background: rgba(156, 68, 48, 0.15);
 }
 
+:focus-visible {
+  outline: 2px solid var(--rust);
+  outline-offset: 3px;
+  border-radius: 3px;
+}
+
 /* Drop cap — editorial initial letter */
 .drop-cap-paragraph::first-letter {
   float: left;
   font-size: 3.2em;
   line-height: 0.75;
-  font-family: "Newsreader", ui-serif, Georgia, serif;
+  font-family: var(--serif);
   font-weight: 400;
-  color: #9C4430;
+  color: var(--rust);
   padding: 4px 8px 0 0;
 }
 
@@ -34,39 +60,212 @@ button, a, select, input, [onClick] {
 .card-hover:hover {
   transform: translateY(-1px);
   box-shadow: 0 2px 8px rgba(120,110,100,0.06);
-  border-color: #DDD9D2;
+  border-color: var(--rule-med);
 }
 
-/* Prose typography for blog posts */
+/* Site nav — active page gets a rust baseline */
+.nav-link {
+  position: relative;
+  color: var(--ink-mid);
+  font-size: 0.875rem;
+  font-weight: 500;
+  padding: 0.25rem 0;
+  transition: color 0.15s ease;
+}
+.nav-link:hover {
+  color: var(--rust);
+}
+.nav-link[aria-current="page"] {
+  color: var(--ink);
+}
+.nav-link[aria-current="page"]::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -0.2rem;
+  height: 1.5px;
+  background: var(--rust);
+  border-radius: 1px;
+}
+
+/* Section headings — serif, sentence case, with a short rust tick */
+.section-heading {
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: 1.375rem;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+}
+.section-heading::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--rule-med);
+  transform: translateY(-0.3em);
+}
+
+/* Post index rows */
+.post-row {
+  display: grid;
+  gap: 0.25rem 1.5rem;
+  padding: 1.25rem 1.5rem;
+  transition: background-color 0.15s ease;
+}
+@media (min-width: 640px) {
+  .post-row {
+    grid-template-columns: 6.5rem 1fr;
+  }
+}
+a.post-row:hover {
+  background-color: #FAF7F3;
+}
+a.post-row:hover .post-title {
+  color: var(--rust);
+}
+.post-list > li + li {
+  border-top: 1px solid var(--rule);
+}
+.post-date {
+  font-size: 0.8125rem;
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+  padding-top: 0.3rem;
+}
+.post-title {
+  font-family: var(--serif);
+  font-size: 1.3125rem;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+  transition: color 0.15s ease;
+  text-wrap: balance;
+}
+.post-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.75rem;
+  color: var(--rust);
+}
+.post-tag::before {
+  content: "";
+  width: 5px;
+  height: 5px;
+  border-radius: 999px;
+  background: currentColor;
+}
+
+/* Home figure — a Trail Making trace that draws itself once */
+.trace-figure .trace-path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  /* each reach eases in and out: a bell-shaped speed profile */
+  animation: trace-draw var(--segment) cubic-bezier(0.45, 0, 0.55, 1) var(--reach) forwards;
+}
+.trace-figure .trace-target circle {
+  fill: var(--card);
+  stroke: var(--rule-med);
+  animation: target-hit 0.3s ease-out var(--hit) forwards;
+}
+.trace-figure .trace-target text {
+  fill: var(--ink-muted);
+  animation: label-hit 0.3s ease-out var(--hit) forwards;
+}
+@keyframes trace-draw {
+  to { stroke-dashoffset: 0; }
+}
+@keyframes target-hit {
+  to { fill: var(--rust-wash); stroke: var(--rust); }
+}
+@keyframes label-hit {
+  to { fill: var(--rust); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .trace-figure .trace-path,
+  .trace-figure .trace-target circle,
+  .trace-figure .trace-target text {
+    animation-duration: 0s;
+    animation-delay: 0s;
+  }
+}
+
+/* Prose typography for blog posts — serif body reads like an essay */
 .prose-vero {
-  --tw-prose-body: #5C5852;
-  --tw-prose-headings: #1A1816;
-  --tw-prose-links: #9C4430;
-  --tw-prose-bold: #1A1816;
-  --tw-prose-counters: #A8A39C;
-  --tw-prose-bullets: #A8A39C;
-  --tw-prose-hr: #EBE8E3;
-  --tw-prose-quotes: #5C5852;
-  --tw-prose-quote-borders: #9C4430;
-  --tw-prose-captions: #A8A39C;
-  --tw-prose-code: #1A1816;
-  --tw-prose-th-borders: #DDD9D2;
-  --tw-prose-td-borders: #EBE8E3;
-  line-height: 1.8;
+  --tw-prose-body: #3D3935;
+  --tw-prose-headings: var(--ink);
+  --tw-prose-links: var(--rust);
+  --tw-prose-bold: var(--ink);
+  --tw-prose-counters: var(--ink-muted);
+  --tw-prose-bullets: var(--rust);
+  --tw-prose-hr: var(--rule);
+  --tw-prose-quotes: var(--ink-mid);
+  --tw-prose-quote-borders: var(--rust);
+  --tw-prose-captions: var(--ink-muted);
+  --tw-prose-code: var(--ink);
+  --tw-prose-th-borders: var(--rule-med);
+  --tw-prose-td-borders: var(--rule);
+  font-family: var(--serif);
+  font-size: 1.1875rem;
+  line-height: 1.7;
+  font-variant-numeric: oldstyle-nums proportional-nums;
+}
+
+.prose-vero :where(p, ul, ol):not(:where([class~="not-prose"] *)) {
+  max-width: 36em;
 }
 
 .prose-vero :where(h2, h3, h4):not(:where([class~="not-prose"] *)) {
-  font-family: "Newsreader", ui-serif, Georgia, serif;
-  font-weight: 400;
+  font-family: var(--serif);
+  font-weight: 500;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+
+.prose-vero :where(h2):not(:where([class~="not-prose"] *)) {
+  font-size: 1.6rem;
+  margin-top: 2.6em;
+  margin-bottom: 0.7em;
+}
+
+.prose-vero :where(li::marker):not(:where([class~="not-prose"] *)) {
+  font-family: var(--sans);
+}
+
+.prose-vero :where(code):not(:where([class~="not-prose"] *)) {
+  font-size: 0.8em;
+  font-weight: 500;
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  padding: 0.1em 0.35em;
+}
+.prose-vero :where(code):not(:where([class~="not-prose"] *))::before,
+.prose-vero :where(code):not(:where([class~="not-prose"] *))::after {
+  content: none;
 }
 
 .prose-vero :where(a):not(:where([class~="not-prose"] *)) {
   text-decoration-thickness: 1px;
-  text-underline-offset: 2px;
+  text-underline-offset: 3px;
+  text-decoration-color: rgba(156, 68, 48, 0.35);
+  transition: text-decoration-color 0.15s ease, color 0.15s ease;
 }
 
 .prose-vero :where(a):not(:where([class~="not-prose"] *)):hover {
-  color: #7A3526;
+  color: var(--rust-deep);
+  text-decoration-color: currentColor;
+}
+
+/* Interactive components keep their own sans UI type */
+.prose-vero > :where(div, astro-island) {
+  font-family: var(--sans);
+  font-size: 1rem;
+  line-height: 1.6;
+  font-variant-numeric: normal;
 }
 
 /* --- Sidenotes (Tufte-style margin notes) --- */
@@ -75,46 +274,48 @@ button, a, select, input, [onClick] {
 }
 
 .sidenote-ref {
-  color: #9C4430;
+  color: var(--rust);
   cursor: pointer;
-  font-size: 0.75em;
+  font-family: var(--sans);
+  font-size: 0.65em;
+  font-weight: 600;
   line-height: 0;
   position: relative;
-  top: -0.4em;
+  top: -0.45em;
+  padding: 0 0.1em;
 }
 
 .sidenote-ref:hover {
-  color: #7A3526;
-}
-
-.sidenote-ref:focus-visible {
-  outline: 2px solid #9C4430;
-  outline-offset: 2px;
-  border-radius: 2px;
+  color: var(--rust-deep);
 }
 
 .sidenote {
   position: absolute;
   width: 220px;
   font-size: 13px;
-  line-height: 1.5;
-  color: #A8A39C;
-  font-family: -apple-system, system-ui, "Segoe UI", sans-serif;
+  line-height: 1.55;
+  color: var(--ink-mid);
+  font-family: var(--sans);
+  padding-left: 12px;
+  border-left: 1px solid var(--rule-med);
 }
 
-.sidenote a {
-  color: #9C4430;
+.sidenote a,
+.sidenote-popover a {
+  color: var(--rust);
   text-decoration: none;
   border-bottom: 1px solid rgba(156, 68, 48, 0.25);
 }
 
-.sidenote a:hover {
-  color: #7A3526;
+.sidenote a:hover,
+.sidenote-popover a:hover {
+  color: var(--rust-deep);
 }
 
 .sidenote-label {
-  color: #9C4430;
+  color: var(--rust);
   font-size: 0.8em;
+  font-weight: 600;
   margin-right: 3px;
 }
 
@@ -123,40 +324,70 @@ button, a, select, input, [onClick] {
   position: absolute;
   z-index: 50;
   max-width: 280px;
-  padding: 12px;
-  background: #FAF8F5;
-  border: 1px solid #DDD9D2;
-  border-radius: 6px;
-  box-shadow: 0 4px 16px rgba(120, 110, 100, 0.12);
+  padding: 12px 14px;
+  background: var(--card);
+  border: 1px solid var(--rule-med);
+  border-radius: 8px;
+  box-shadow: 0 8px 24px -8px rgba(90, 75, 60, 0.22);
   font-size: 13px;
-  line-height: 1.5;
-  color: #5C5852;
-  font-family: -apple-system, system-ui, "Segoe UI", sans-serif;
-}
-
-.sidenote-popover a {
-  color: #9C4430;
-  text-decoration: none;
-  border-bottom: 1px solid rgba(156, 68, 48, 0.25);
+  line-height: 1.55;
+  color: var(--ink-mid);
+  font-family: var(--sans);
 }
 
 /* First paragraph drop cap in blog posts */
 .prose-vero > :where(p:first-of-type):not(:where([class~="not-prose"] *))::first-letter {
   float: left;
-  font-size: 3.2em;
-  line-height: 0.75;
-  font-family: "Newsreader", ui-serif, Georgia, serif;
+  font-size: 3.6em;
+  line-height: 0.8;
+  font-family: var(--serif);
   font-weight: 400;
-  color: #9C4430;
-  padding: 4px 8px 0 0;
+  color: var(--rust);
+  padding: 0.06em 0.1em 0 0;
+}
+
+/* References list generated by AutoCitations */
+.references {
+  margin-top: 3.5rem;
+  padding-top: 2rem;
+  border-top: 1px solid var(--rule);
+  font-family: var(--sans);
+}
+.references ol {
+  list-style: none;
+  padding: 0;
+  margin: 1rem 0 0;
+  counter-reset: ref;
+}
+.references li {
+  counter-increment: ref;
+  display: grid;
+  grid-template-columns: 2rem 1fr;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  margin: 0 0 0.6rem;
+  padding: 0;
+  word-break: break-all;
+}
+.references li::before {
+  content: counter(ref) ".";
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+.citation-ref {
+  color: var(--rust);
+  font-family: var(--sans);
+  font-size: 0.7em;
+  font-weight: 600;
+  text-decoration: none;
 }
 
 body {
   margin: 0;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  font-family: -apple-system, system-ui, "Segoe UI", sans-serif;
-  background-color: #F0EDE8;
-  color: #1A1816;
+  font-family: var(--sans);
+  background-color: var(--paper);
+  color: var(--ink);
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.02'/%3E%3C/svg%3E");
 }

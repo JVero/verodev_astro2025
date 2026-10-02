@@ -12,7 +12,9 @@ export default {
         'vero-border-med': '#DDD9D2',
         'vero-text': '#1A1816',
         'vero-text-mid': '#5C5852',
-        'vero-text-muted': '#A8A39C',
+        'vero-text-muted': '#857F77',
+        'vero-paper-deep': '#E8E4DD',
+        'vero-accent-wash': '#F4E9E4',
         'vero-accent': '#9C4430',
         'vero-accent-hover': '#7A3526',
       },
@@ -23,6 +25,7 @@ export default {
       boxShadow: {
         'warm': '0 1px 2px rgba(120,110,100,0.04)',
         'warm-hover': '0 2px 8px rgba(120,110,100,0.06)',
+        'paper': '0 1px 0 rgba(120,110,100,0.05), 0 8px 24px -12px rgba(90,75,60,0.12)',
       },
       animation: {
         'fade-in': 'fadeIn 0.6s ease-out both',
