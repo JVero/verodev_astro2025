@@ -462,7 +462,7 @@ const ConnectDotsTask = ({ onComplete, footer } = {}) => {
               </div>
 
               <div>
-                <pre style={{ fontSize: 12, background: 'var(--card)', padding: 12, borderRadius: 8, overflow: 'auto', maxHeight: 240, boxShadow: 'inset 0 0 0 1px var(--rule)', fontFamily: '"SF Mono", Menlo, monospace', color: 'var(--ink-mid)', margin: 0 }}>
+                <pre style={{ fontSize: 12, background: 'var(--card)', padding: 12, borderRadius: 8, overflow: 'auto', maxHeight: 240, boxShadow: 'inset 0 0 0 1px var(--rule)', fontFamily: 'var(--mono)', color: 'var(--ink-mid)', margin: 0 }}>
                   {JSON.stringify({
                     difficulty,
                     numSegments: trajectoryData.length,

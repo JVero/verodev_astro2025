@@ -42,6 +42,7 @@ export default function remarkSidenotes() {
       if (node.lang !== 'sidenote' || !node.meta) return;
       const num = parseInt(node.meta.trim(), 10);
       if (isNaN(num)) return;
+      if (notes.has(num)) throw new Error(`Sidenote ${num} is defined more than once`);
       notes.set(num, node.value.replace(/\n$/, ''));
       parent.children.splice(index, 1);
       return [SKIP, index];
@@ -49,6 +50,7 @@ export default function remarkSidenotes() {
 
     // Pass 2: find refs, check where they sit, and remember them
     const refs = [];
+    const seen = new Set();
     visitParents(tree, 'text', (node, ancestors) => {
       SIDENOTE_REF_RE.lastIndex = 0;
       if (!SIDENOTE_REF_RE.test(node.value)) return;
@@ -63,6 +65,8 @@ export default function remarkSidenotes() {
           throw new Error(`Sidenote ${match[1]} must not be inside a link, emphasis or other inline element`);
         }
         if (!placedWell) throw new Error(`Sidenote ${match[1]} must be referenced from a body paragraph or list item`);
+        if (seen.has(match[1])) throw new Error(`Sidenote ${match[1]} is referenced more than once`);
+        seen.add(match[1]);
       }
       refs.push({ node, parent: ancestors[ancestors.length - 1] });
     });
@@ -80,6 +84,10 @@ export default function remarkSidenotes() {
       if (children.some((c) => c.type === 'image')) {
         throw new Error(`Sidenote ${num} must be a single line of inline content (no paragraphs, lists, code blocks or images)`);
       }
+      visit(root, 'text', (t) => {
+        SIDENOTE_REF_RE.lastIndex = 0;
+        if (SIDENOTE_REF_RE.test(t.value)) throw new Error(`Sidenote ${num} cannot contain another sidenote reference`);
+      });
       parsed.set(num, children);
       return children;
     };

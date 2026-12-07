@@ -73,3 +73,15 @@ test('allows a ref in a nested list item', async () => {
   const html = await renderMdx('- a\n  - b((1))\n\n```sidenote 1\nx\n```\n');
   assert.match(html, /id="sidenote-1"/);
 });
+
+test('fails when the same note number is referenced twice', async () => {
+  await assert.rejects(renderMdx('A((1)) and B((1))\n\n```sidenote 1\nx\n```\n'), /Sidenote 1.*more than once/);
+});
+
+test('fails when two sidenote blocks share a number', async () => {
+  await assert.rejects(renderMdx('A((1))\n\n```sidenote 1\nx\n```\n\n```sidenote 1\ny\n```\n'), /Sidenote 1.*defined more than once/);
+});
+
+test('fails on a ref nested inside a note', async () => {
+  await assert.rejects(renderMdx('A((1))\n\n```sidenote 1\nsee ((2))\n```\n\n```sidenote 2\ny\n```\n'), /Sidenote 1.*cannot contain another sidenote/);
+});
