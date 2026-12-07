@@ -388,6 +388,7 @@ a.post-row:hover .post-title {
   margin: 2rem -1rem;
   padding: 1rem 0.875rem;
   background: var(--figure);
+  border: 1px solid var(--rule);
   border-radius: 14px;
   font-family: var(--sans);
   font-size: 0.875rem;
@@ -684,6 +685,14 @@ a.post-row:hover .post-title {
 .post-body {
   position: relative;
   max-width: 34rem;
+  display: flow-root;
+}
+
+/* Captions for <Figure> */
+.post-body figure > figcaption {
+  margin-top: 0.75rem;
+  font: 400 0.8125rem/1.55 var(--sans);
+  color: var(--ink-muted);
 }
 .post-body > * {
   max-width: 100%;
@@ -794,7 +803,8 @@ a.post-row:hover .post-title {
   width: 100%;
 }
 
-@media (min-width: 900px) {
+/* 52.75rem = the 49.75rem grid plus page padding; rem so it scales with the reader's font size */
+@media (min-width: 52.75rem) {
   .sidenote-ref {
     cursor: default;
   }
@@ -820,6 +830,9 @@ a.post-row:hover .post-title {
   .post-body .figure-panel {
     margin-left: 0;
     margin-right: 0;
+  }
+  .post-body :is(.l-text, .l-wide, .l-full) .figure-panel {
+    width: 100%;
   }
   .post-body > .l-full {
     /* 100cqw is the body's width without the scrollbar (.page-frame is the size container);

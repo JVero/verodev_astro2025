@@ -1,7 +1,7 @@
 <script>
 	// On narrow screens sidenotes are hidden; tapping the number shows the note inline.
 	// On wide screens CSS floats every note into the margin and this does nothing.
-	const narrow = window.matchMedia('(max-width: 899.98px)');
+	const narrow = window.matchMedia('(max-width: 52.74rem)');
 	document.addEventListener('click', (event) => {
 		const ref = (event.target as Element | null)?.closest<HTMLButtonElement>('.sidenote-ref');
 		if (!ref || !narrow.matches) return;

@@ -6,14 +6,13 @@ import { visitParents } from 'unist-util-visit-parents';
 // the margin beside the line it belongs to (no client-side positioning).
 
 const SIDENOTE_REF_RE = /\(\((\d+)\)\)/g;
-const BLOCK_TYPES = new Set(['paragraph', 'heading', 'tableCell', 'blockquote', 'listItem', 'root']);
 
 function attr(name, value) {
   return { type: 'mdxJsxAttribute', name, value };
 }
 
 function element(name, attributes, children) {
-  return { type: 'mdxJsxTextElement', name, attributes, children, data: { _mdxExplicitJsx: true } };
+  return { type: 'mdxJsxTextElement', name, attributes, children, data: { _mdxExplicitJsx: true, _sidenote: true } };
 }
 
 function refNodes(num, noteChildren) {
@@ -53,12 +52,16 @@ export default function remarkSidenotes() {
     visitParents(tree, 'text', (node, ancestors) => {
       SIDENOTE_REF_RE.lastIndex = 0;
       if (!SIDENOTE_REF_RE.test(node.value)) return;
-      const blocks = ancestors.filter((a) => BLOCK_TYPES.has(a.type));
-      const block = blocks[blocks.length - 1];
-      const container = blocks[blocks.length - 2];
-      const placedWell = block?.type === 'paragraph' && (container?.type === 'root' || container?.type === 'listItem');
+      const parent = ancestors[ancestors.length - 1];
+      const inParagraph = ancestors.some((a) => a.type === 'paragraph');
+      // Between the root and the paragraph, only lists may intervene (no blockquotes, JSX, tables)
+      const path = ancestors.slice(1, -1);
+      const placedWell = parent.type === 'paragraph' && path.every((a) => a.type === 'list' || a.type === 'listItem');
       SIDENOTE_REF_RE.lastIndex = 0;
       for (const match of node.value.matchAll(SIDENOTE_REF_RE)) {
+        if (parent.type !== 'paragraph' && inParagraph) {
+          throw new Error(`Sidenote ${match[1]} must not be inside a link, emphasis or other inline element`);
+        }
         if (!placedWell) throw new Error(`Sidenote ${match[1]} must be referenced from a body paragraph or list item`);
       }
       refs.push({ node, parent: ancestors[ancestors.length - 1] });
@@ -84,16 +87,24 @@ export default function remarkSidenotes() {
     for (const { node, parent } of refs) {
       const parts = [];
       let last = 0;
+      const index = parent.children.indexOf(node);
+      let removeFrom = index;
       for (const match of node.value.matchAll(SIDENOTE_REF_RE)) {
         const num = parseInt(match[1], 10);
         const [button, note] = refNodes(num, noteChildren(num));
-        // Glue the ref to the word before it so the number never starts a line
+        // Glue the ref to what comes before it so the number never starts a line
         const before = node.value.slice(last, match.index);
-        const word = before.match(/\S+$/)?.[0];
+        const word = before.match(/\S+\s*$/)?.[0];
+        const prev = parent.children[index - 1];
+        const anchor = (children) => parts.push(element('span', [attr('class', 'sidenote-anchor')], [...children, button]), note);
         if (word) {
           const rest = before.slice(0, before.length - word.length);
           if (rest) parts.push({ type: 'text', value: rest });
-          parts.push(element('span', [attr('class', 'sidenote-anchor')], [{ type: 'text', value: word }, button]), note);
+          anchor([{ type: 'text', value: word }]);
+        } else if (last === 0 && prev && prev.type !== 'text' && !prev.data?._sidenote) {
+          // The ref follows inline formatting (bold, link, code): take that element into the anchor
+          removeFrom = index - 1;
+          anchor(before ? [prev, { type: 'text', value: before }] : [prev]);
         } else {
           if (before) parts.push({ type: 'text', value: before });
           parts.push(button, note);
@@ -101,7 +112,7 @@ export default function remarkSidenotes() {
         last = match.index + match[0].length;
       }
       if (last < node.value.length) parts.push({ type: 'text', value: node.value.slice(last) });
-      parent.children.splice(parent.children.indexOf(node), 1, ...parts);
+      parent.children.splice(removeFrom, index - removeFrom + 1, ...parts);
     }
   };
 }

@@ -46,3 +46,30 @@ test('keeps the ref on the same line as the word before it', async () => {
   const html = await renderMdx('How deep it is.((1)) Next.\n\n```sidenote 1\nx\n```\n');
   assert.match(html, /How deep it <span class="sidenote-anchor">is\.<button/);
 });
+
+test('fails on a ref inside a link or emphasis', async () => {
+  await assert.rejects(renderMdx('[text((1))](https://e.com)\n\n```sidenote 1\nx\n```\n'), /Sidenote 1.*inside/);
+  await assert.rejects(renderMdx('*word((1))*\n\n```sidenote 1\nx\n```\n'), /Sidenote 1.*inside/);
+});
+
+test('anchors a ref that follows inline formatting', async () => {
+  const note = '\n\n```sidenote 1\nx\n```\n';
+  assert.match(await renderMdx('A **bold**((1)) end.' + note), /<span class="sidenote-anchor"><strong>bold<\/strong><button/);
+  assert.match(await renderMdx('A `code`((1)) end.' + note), /<span class="sidenote-anchor"><code>code<\/code><button/);
+  assert.match(await renderMdx('A [link](https://e.com)((1)) end.' + note), /<span class="sidenote-anchor"><a href="https:\/\/e.com">link<\/a><button/);
+});
+
+test('anchors a ref that follows a space', async () => {
+  const html = await renderMdx('A word ((1)) end.\n\n```sidenote 1\nx\n```\n');
+  assert.match(html, /A <span class="sidenote-anchor">word <button/);
+});
+
+test('fails on a ref inside MDX JSX or a list in a blockquote', async () => {
+  await assert.rejects(renderMdx('<div>\n\nText((1))\n\n</div>\n\n```sidenote 1\nx\n```\n'), /Sidenote 1.*paragraph/);
+  await assert.rejects(renderMdx('> - item((1))\n\n```sidenote 1\nx\n```\n'), /Sidenote 1.*paragraph/);
+});
+
+test('allows a ref in a nested list item', async () => {
+  const html = await renderMdx('- a\n  - b((1))\n\n```sidenote 1\nx\n```\n');
+  assert.match(html, /id="sidenote-1"/);
+});
