@@ -164,11 +164,12 @@ button, a, select, input, [onClick] {
 
 /* Section headings — serif, sentence case, with a short rust tick */
 .section-heading {
-  font-family: var(--serif);
-  font-weight: 400;
-  font-size: 1.375rem;
-  letter-spacing: -0.01em;
-  color: var(--ink);
+  font-family: var(--mono);
+  font-weight: 500;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--ink-muted);
   display: flex;
   align-items: baseline;
   gap: 0.75rem;
@@ -178,7 +179,7 @@ button, a, select, input, [onClick] {
   flex: 1;
   height: 1px;
   background: var(--rule-med);
-  transform: translateY(-0.3em);
+  transform: translateY(-0.25em);
 }
 
 /* Bulleted list with small rust dots */
@@ -241,7 +242,8 @@ a.post-row:hover .post-title {
 }
 .post-title {
   font-family: var(--serif);
-  font-size: 1.3125rem;
+  font-weight: 500;
+  font-size: 1.25rem;
   line-height: 1.3;
   letter-spacing: -0.01em;
   color: var(--ink);
