@@ -1,226 +1,168 @@
-import React, { useRef, useEffect, useState } from 'react';
+import React, { useRef, useEffect } from 'react';
+import { onThemeChange } from '../lib/theme';
+
+// Configuration
+const DOT_SPACING = 16; // pixels between dot centers
+const DOT_RADIUS = 1.15;
+const MAX_DISTANCE = 120; // Maximum effect distance
+const MAX_DISTANCE_SQ = MAX_DISTANCE * MAX_DISTANCE;
+const STRENGTH = 12; // How much dots move
+const EASING = 0.14; // How quickly dots return to position
+
+const hexToRgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
 
 const DotGridBackground = () => {
   const canvasRef = useRef(null);
-  const [mousePos, setMousePos] = useState({ x: -1000, y: -1000 });
-  const lastMousePosRef = useRef({ x: -1000, y: -1000 });
-  const dotsRef = useRef([]);
-  const animationFrameRef = useRef(null);
-
-  // Configuration
-  const DOT_SPACING = 15; // pixels between dot centers
-  const DOT_RADIUS = 2;
-  const MAX_DISTANCE = 120; // Maximum effect distance
-  const MAX_DISTANCE_SQ = 120 * 120; // Squared for faster comparison
-  const STRENGTH = 15; // How much dots move
-  const EASING = 0.15; // How quickly dots return to position
-  const MIN_CHANGE = 1; // Don't redraw if dot moved less than this
 
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-
     const ctx = canvas.getContext('2d');
 
-    // Calculate dimensions
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const finePointer = window.matchMedia('(pointer: fine)').matches;
+    const interactive = !reduceMotion && finePointer;
+
+    // Resting dots use the rule color; dots near the cursor warm toward the accent
+    let REST = [216, 211, 203];
+    let NEAR = [196, 150, 132];
+    const readColors = () => {
+      const styles = getComputedStyle(document.documentElement);
+      REST = hexToRgb(styles.getPropertyValue('--dot').trim() || '#D8D3CB');
+      NEAR = hexToRgb(styles.getPropertyValue('--dot-near').trim() || '#C49684');
+    };
+    readColors();
+
+    let dots = [];
+    let width = 0;
+    let height = 0;
+    const mouse = { x: -1e4, y: -1e4 };
+    let frame = null;
+
     const resize = () => {
-      canvas.width = window.innerWidth;
-      canvas.height = window.innerHeight;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      width = window.innerWidth;
+      height = window.innerHeight;
+      canvas.width = width * dpr;
+      canvas.height = height * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      dots = [];
+      const offset = DOT_SPACING / 2;
+      for (let x = offset; x < width + DOT_SPACING; x += DOT_SPACING) {
+        for (let y = offset; y < height + DOT_SPACING; y += DOT_SPACING) {
+          dots.push({ x, y, cx: x, cy: y, heat: 0 });
+        }
+      }
+      draw();
+    };
+
+    const draw = () => {
+      ctx.clearRect(0, 0, width, height);
+      ctx.fillStyle = `rgb(${REST.join(',')})`;
+      ctx.beginPath();
+      for (const d of dots) {
+        if (d.heat > 0.02) continue;
+        ctx.moveTo(d.cx + DOT_RADIUS, d.cy);
+        ctx.arc(d.cx, d.cy, DOT_RADIUS, 0, Math.PI * 2);
+      }
+      ctx.fill();
+
+      for (const d of dots) {
+        if (d.heat <= 0.02) continue;
+        const c = REST.map((r, i) => Math.round(r + (NEAR[i] - r) * d.heat));
+        ctx.fillStyle = `rgb(${c.join(',')})`;
+        ctx.beginPath();
+        ctx.arc(d.cx, d.cy, DOT_RADIUS + d.heat * 0.35, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    };
+
+    // Step the simulation; returns true while any dot is still moving
+    const step = () => {
+      let moving = false;
+      for (const d of dots) {
+        const dx = mouse.x - d.x;
+        const dy = mouse.y - d.y;
+        const distSq = dx * dx + dy * dy;
+        let tx = d.x;
+        let ty = d.y;
+        let heat = 0;
+        if (distSq < MAX_DISTANCE_SQ) {
+          const dist = Math.sqrt(distSq) || 1;
+          const force = (MAX_DISTANCE - dist) / MAX_DISTANCE;
+          tx = d.x - (dx / dist) * force * STRENGTH;
+          ty = d.y - (dy / dist) * force * STRENGTH;
+          heat = force;
+        }
+        d.cx += (tx - d.cx) * EASING;
+        d.cy += (ty - d.cy) * EASING;
+        d.heat += (heat - d.heat) * EASING;
+        if (Math.abs(tx - d.cx) > 0.05 || Math.abs(ty - d.cy) > 0.05 || Math.abs(heat - d.heat) > 0.01) {
+          moving = true;
+        }
+      }
+      return moving;
+    };
+
+    const tick = () => {
+      const moving = step();
+      draw();
+      frame = moving ? requestAnimationFrame(tick) : null;
+    };
+
+    const wake = () => {
+      if (frame === null) frame = requestAnimationFrame(tick);
+    };
+
+    const handleMouseMove = (e) => {
+      mouse.x = e.clientX;
+      mouse.y = e.clientY;
+      wake();
+    };
+
+    const handleMouseLeave = () => {
+      mouse.x = -1e4;
+      mouse.y = -1e4;
+      wake();
+    };
+
+    const handleThemeChange = () => {
+      readColors();
+      draw();
     };
 
     resize();
     window.addEventListener('resize', resize);
-
-    // Generate grid of dots
-    const generateDots = () => {
-      const dots = [];
-      const cols = Math.ceil(canvas.width / DOT_SPACING) + 2;
-      const rows = Math.ceil(canvas.height / DOT_SPACING) + 2;
-
-      for (let i = 0; i < cols; i++) {
-        for (let j = 0; j < rows; j++) {
-          dots.push({
-            x: i * DOT_SPACING,
-            y: j * DOT_SPACING,
-            targetX: i * DOT_SPACING,
-            targetY: j * DOT_SPACING,
-            currentX: i * DOT_SPACING,
-            currentY: j * DOT_SPACING,
-            lastDrawnX: i * DOT_SPACING,
-            lastDrawnY: j * DOT_SPACING,
-          });
-        }
-      }
-      return dots;
-    };
-
-    dotsRef.current = generateDots();
-
-    // Track which dots are active
-    dotsRef.current.forEach(dot => {
-      dot.isActive = false;
-    });
-
-    // Mouse move handler with throttling
-    let rafScheduled = false;
-    const handleMouseMove = (e) => {
-      if (!rafScheduled) {
-        rafScheduled = true;
-        requestAnimationFrame(() => {
-          setMousePos({ x: e.clientX, y: e.clientY });
-          rafScheduled = false;
-        });
-      }
-    };
-
-    const handleMouseLeave = () => {
-      setMousePos({ x: -1000, y: -1000 });
-    };
-
-    window.addEventListener('mousemove', handleMouseMove);
-    window.addEventListener('mouseleave', handleMouseLeave);
-
-    let hasRendered = false;
-    let activeDots = new Set();
-
-    // Animation loop
-    const animate = () => {
-      // Only update if mouse moved significantly
-      const dx = mousePos.x - lastMousePosRef.current.x;
-      const dy = mousePos.y - lastMousePosRef.current.y;
-      const mouseChanged = Math.sqrt(dx * dx + dy * dy) > 2;
-
-      let needsRedraw = false;
-      let activeThisFrame = false;
-
-      if (mouseChanged) {
-        lastMousePosRef.current = { ...mousePos };
-
-        // Add newly affected dots to active set
-        const mouseX = mousePos.x;
-        const mouseY = mousePos.y;
-
-        dotsRef.current.forEach((dot, idx) => {
-          const dx = mouseX - dot.x;
-          const dy = mouseY - dot.y;
-          const distanceSq = dx * dx + dy * dy;
-
-          if (distanceSq < MAX_DISTANCE_SQ) {
-            const distance = Math.sqrt(distanceSq);
-            const force = (MAX_DISTANCE - distance) / MAX_DISTANCE;
-            const angle = Math.atan2(dy, dx);
-
-            // Push dot away from mouse
-            dot.targetX = dot.x + Math.cos(angle + Math.PI) * force * STRENGTH;
-            dot.targetY = dot.y + Math.sin(angle + Math.PI) * force * STRENGTH;
-            dot.isActive = true;
-            activeDots.add(idx);
-            activeThisFrame = true;
-          } else {
-            // Return to original position - but keep it active until it settles
-            dot.targetX = dot.x;
-            dot.targetY = dot.y;
-            // Don't remove from activeDots here - let it settle
-          }
-        });
-      }
-
-      let isSettling = false;
-
-      // Only process active dots or dots that were recently active
-      for (let idx of activeDots) {
-        const dot = dotsRef.current[idx];
-        if (!dot) continue;
-
-        dot.currentX += (dot.targetX - dot.currentX) * EASING;
-        dot.currentY += (dot.targetY - dot.currentY) * EASING;
-
-        // Track if this dot needs redrawing
-        const changeX = Math.abs(dot.currentX - dot.lastDrawnX);
-        const changeY = Math.abs(dot.currentY - dot.lastDrawnY);
-        if (changeX > MIN_CHANGE || changeY > MIN_CHANGE) {
-          needsRedraw = true;
-        }
-
-        // Check if still settling AFTER easing
-        const dx = Math.abs(dot.currentX - dot.targetX);
-        const dy = Math.abs(dot.currentY - dot.targetY);
-
-        if (dx > 0.1 || dy > 0.1) {
-          isSettling = true;
-        } else if (dot.targetX === dot.x && dot.targetY === dot.y) {
-          // Fully settled, remove from active set
-          activeDots.delete(idx);
-          dot.isActive = false;
-        }
-      }
-
-      // If nothing changed and nothing is settling, skip redraw entirely
-      if (!needsRedraw && !isSettling && hasRendered && activeDots.size === 0) {
-        animationFrameRef.current = requestAnimationFrame(animate);
-        return;
-      }
-
-      // Always redraw if something changed, settling, or never rendered
-      if (needsRedraw || isSettling || !hasRendered) {
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-        // Warm stone dot color matching design system
-        ctx.fillStyle = '#DDD9D2';
-        dotsRef.current.forEach(dot => {
-          ctx.beginPath();
-          ctx.arc(dot.currentX, dot.currentY, DOT_RADIUS, 0, Math.PI * 2);
-          ctx.fill();
-          dot.lastDrawnX = dot.currentX;
-          dot.lastDrawnY = dot.currentY;
-        });
-
-        hasRendered = true;
-      }
-
-      animationFrameRef.current = requestAnimationFrame(animate);
-    };
-
-    animate();
+    const stopWatchingTheme = onThemeChange(handleThemeChange);
+    if (interactive) {
+      window.addEventListener('mousemove', handleMouseMove, { passive: true });
+      document.documentElement.addEventListener('mouseleave', handleMouseLeave);
+    }
 
     return () => {
       window.removeEventListener('resize', resize);
+      stopWatchingTheme();
       window.removeEventListener('mousemove', handleMouseMove);
-      window.removeEventListener('mouseleave', handleMouseLeave);
-      if (animationFrameRef.current) {
-        cancelAnimationFrame(animationFrameRef.current);
-      }
+      document.documentElement.removeEventListener('mouseleave', handleMouseLeave);
+      if (frame !== null) cancelAnimationFrame(frame);
     };
-  }, [mousePos]);
+  }, []);
 
   return (
-    <>
-      <canvas
-        ref={canvasRef}
-        style={{
-          position: 'fixed',
-          top: 0,
-          left: 0,
-          width: '100%',
-          height: '100%',
-          zIndex: 0,
-          pointerEvents: 'none',
-        }}
-      />
-      {/* Overlay for readability - warm off-white */}
-      <div
-        style={{
-          position: 'fixed',
-          top: 0,
-          left: 0,
-          width: '100%',
-          height: '100%',
-          background: 'rgba(240, 237, 232, 0.88)',
-          zIndex: 0,
-          pointerEvents: 'none',
-        }}
-      />
-    </>
+    <canvas
+      ref={canvasRef}
+      aria-hidden="true"
+      style={{
+        position: 'fixed',
+        inset: 0,
+        width: '100%',
+        height: '100%',
+        zIndex: 0,
+        pointerEvents: 'none',
+        opacity: 0.55,
+      }}
+    />
   );
 };
 

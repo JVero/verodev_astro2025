@@ -1,0 +1,199 @@
+---
+interface Detail {
+	heading: string;
+	items?: string[];
+	text?: string;
+}
+
+interface Props {
+	id: string;
+	title: string;
+	dates: string;
+	org: string;
+	note?: string;
+	highlights?: string[];
+	details: Detail[];
+}
+
+const { id, title, dates, org, note, highlights, details } = Astro.props;
+const bodyId = `${id}-details`;
+---
+
+<div class="entry">
+	<button type="button" class="entry-toggle" aria-expanded="false" aria-controls={bodyId} data-entry-toggle>
+		<span class="entry-dates">{dates}</span>
+		<span class="entry-main">
+			<span class="entry-title">{title}</span>
+			<span class="block text-sm text-vero-text-mid">{org}</span>
+			{note && <span class="block mt-1 text-sm text-vero-text-muted">{note}</span>}
+		</span>
+		<span class="entry-more">
+			<span class="sr-only">Show details</span>
+			<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4" /></svg>
+		</span>
+	</button>
+	{highlights && (
+		<ul class="dot-list entry-indent mt-2">{highlights.map((h) => <li>{h}</li>)}</ul>
+	)}
+	<div class="entry-body entry-indent" id={bodyId} hidden>
+		{details.map((d) => (
+			<div>
+				<h3 class="entry-subhead">{d.heading}</h3>
+				{d.items ? <ul class="dot-list">{d.items.map((i) => <li>{i}</li>)}</ul> : <p>{d.text}</p>}
+			</div>
+		))}
+	</div>
+</div>
+
+<script>
+	for (const toggle of document.querySelectorAll<HTMLButtonElement>('[data-entry-toggle]')) {
+		const body = document.getElementById(toggle.getAttribute('aria-controls') ?? '');
+		if (!body) continue;
+		toggle.addEventListener('click', () => {
+			const open = toggle.getAttribute('aria-expanded') !== 'true';
+			toggle.setAttribute('aria-expanded', String(open));
+			body.hidden = !open;
+			const label = toggle.querySelector('.sr-only');
+			if (label) label.textContent = open ? 'Hide details' : 'Show details';
+		});
+	}
+</script>
+
+<style>
+	.entry {
+		padding: 1.125rem 0;
+	}
+	/* ~ rather than +: Astro may place this component's script between entries */
+	.entry ~ .entry {
+		border-top: 1px solid var(--rule);
+	}
+
+	.entry-toggle {
+		display: grid;
+		grid-template-columns: 1fr auto;
+		gap: 0.25rem 1.5rem;
+		width: 100%;
+		text-align: left;
+		cursor: pointer;
+		background: none;
+		border: 0;
+		padding: 0;
+		font: inherit;
+		color: inherit;
+	}
+	@media (min-width: 640px) {
+		.entry-toggle {
+			grid-template-columns: var(--gutter) 1fr auto;
+		}
+	}
+
+	.entry-dates {
+		font-size: 0.8125rem;
+		color: var(--ink-muted);
+		font-variant-numeric: tabular-nums;
+		white-space: nowrap;
+		padding-top: 0.25rem;
+	}
+
+	.entry-main {
+		display: block;
+		grid-column: 1 / -1;
+		grid-row: 2;
+	}
+	@media (min-width: 640px) {
+		.entry-main {
+			grid-column: auto;
+			grid-row: auto;
+		}
+	}
+
+	.entry-title {
+		display: block;
+		font-family: var(--serif);
+		font-size: 1.1875rem;
+		line-height: 1.35;
+		color: var(--ink);
+		transition: color 0.15s ease;
+	}
+	.entry-toggle:hover .entry-title {
+		color: var(--rust);
+	}
+
+	.entry-more {
+		grid-row: 1;
+		grid-column: 2;
+		display: grid;
+		place-items: center;
+		width: 1.75rem;
+		height: 1.75rem;
+		margin-top: -0.1rem;
+		border-radius: 999px;
+		color: var(--ink-muted);
+		transition: background-color 0.15s ease, color 0.15s ease;
+	}
+	.entry-more svg {
+		width: 1rem;
+		height: 1rem;
+		transition: transform 0.2s ease;
+	}
+	@media (min-width: 640px) {
+		.entry-more {
+			grid-row: auto;
+			grid-column: auto;
+		}
+	}
+	.entry-toggle:hover .entry-more {
+		background: var(--paper);
+		color: var(--rust);
+	}
+	.entry-toggle[aria-expanded="true"] .entry-more {
+		color: var(--rust);
+	}
+	.entry-toggle[aria-expanded="true"] .entry-more svg {
+		transform: rotate(180deg);
+	}
+
+	@media (min-width: 640px) {
+		.entry-indent {
+			padding-left: calc(var(--gutter) + 1.5rem);
+			padding-right: 3.25rem;
+		}
+	}
+
+	.entry-body {
+		display: grid;
+		gap: 1rem;
+		margin-top: 1rem;
+		padding-top: 1rem;
+		padding-bottom: 0.25rem;
+		background-image: linear-gradient(var(--rule), var(--rule));
+		background-size: 2.5rem 1px;
+		background-repeat: no-repeat;
+		background-position: 0 0;
+		font-size: 0.9375rem;
+		line-height: 1.65;
+		color: var(--ink-mid);
+		animation: entry-open 0.25s ease-out;
+	}
+	@media (min-width: 640px) {
+		.entry-body {
+			background-position: calc(var(--gutter) + 1.5rem) 0;
+		}
+	}
+	.entry-body[hidden] {
+		display: none;
+	}
+	@keyframes entry-open {
+		from { opacity: 0; transform: translateY(-4px); }
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.entry-body { animation: none; }
+	}
+
+	.entry-subhead {
+		font-size: 0.8125rem;
+		font-weight: 600;
+		color: var(--ink);
+		margin-bottom: 0.35rem;
+	}
+</style>

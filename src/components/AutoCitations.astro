@@ -36,7 +36,7 @@
 			const number = urlToNumber.get(url);
 			article.innerHTML = article.innerHTML.replace(
 				fullMatch,
-				`<sup><a href="#ref-${number}" id="cite-${number}" class="text-blue-600 hover:underline no-underline">[${number}]</a></sup>`
+				`<sup><a href="#ref-${number}" id="cite-${number}" class="citation-ref">[${number}]</a></sup>`
 			);
 		});
 		
@@ -45,19 +45,12 @@
 			const container = document.getElementById('citations-container');
 			if (container) {
 				container.innerHTML = `
-					<section class="mt-12 pt-8 border-t border-gray-300">
-						<h2 class="text-2xl font-bold mb-4">References</h2>
-						<ol class="space-y-3 list-decimal list-inside">
+					<section class="references not-prose">
+						<h2 class="section-heading">References</h2>
+						<ol>
 							${citations.map((url, index) => `
-								<li id="ref-${index + 1}" class="ml-4 break-words">
-									<a 
-										href="${url}" 
-										target="_blank" 
-										rel="noopener noreferrer"
-										class="text-blue-600 hover:underline"
-									>
-										${url}
-									</a>
+								<li id="ref-${index + 1}">
+									<a href="${url}" target="_blank" rel="noopener noreferrer" class="text-vero-accent hover:text-vero-accent-hover">${url}</a>
 								</li>
 							`).join('')}
 						</ol>

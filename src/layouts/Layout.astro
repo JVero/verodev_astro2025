@@ -1,6 +1,24 @@
 ---
 import '../styles/global.css';
 import DotGridBackground from '../components/DotGridBackground.jsx';
+
+interface Props {
+	title?: string;
+	description?: string;
+}
+
+const {
+	title,
+	description = 'Joe Vero studies motor control and human movement at Rutgers, and explains the research here with interactive posts.',
+} = Astro.props;
+
+const pageTitle = title ? `${title} · vero.dev` : 'vero.dev · Joe Vero';
+const path = Astro.url.pathname.replace(/\/$/, '') || '/';
+const nav = [
+	{ href: '/', label: 'Home', match: (p: string) => p === '/', wideOnly: true },
+	{ href: '/blog', label: 'Blog', match: (p: string) => p.startsWith('/blog') },
+	{ href: '/resume', label: 'Resume', match: (p: string) => p.startsWith('/resume') },
+];
 ---
 
 <!doctype html>
@@ -8,43 +26,91 @@ import DotGridBackground from '../components/DotGridBackground.jsx';
 	<head>
 		<meta charset="UTF-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-		<meta name="theme-color" content="#9C4430" />
+		<meta name="description" content={description} />
+		<meta name="theme-color" content="#F0EDE8" media="(prefers-color-scheme: light)" />
+		<meta name="theme-color" content="#1B1916" media="(prefers-color-scheme: dark)" />
 		<meta name="apple-mobile-web-app-capable" content="yes" />
-		<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+		<meta name="apple-mobile-web-app-status-bar-style" content="default" />
 		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 		<link rel="preconnect" href="https://fonts.googleapis.com" />
 		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-		<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,400&display=swap" rel="stylesheet" />
+		<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Serif:ital,wght@0,400;0,500;1,400&family=Schibsted+Grotesk:wght@400;600&display=swap" rel="stylesheet" />
 		<meta name="generator" content={Astro.generator} />
-		<title>vero.dev - Explaining my research and data analysis</title>
+		<title>{pageTitle}</title>
+		<script is:inline>
+			// Apply a saved theme before first paint so the page doesn't flash
+			try {
+				const theme = localStorage.getItem('theme');
+				if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme;
+			} catch {}
+		</script>
 	</head>
 	<body class="relative">
 		<DotGridBackground client:load />
 
-		<div class="relative z-10">
-			<header class="border-b border-vero-border bg-vero-bg">
-				<nav class="max-w-3xl mx-auto px-6 py-5">
-					<div class="flex items-center justify-between">
-						<a href="/" class="text-2xl font-normal hover:opacity-80 transition-opacity tracking-tight font-serif text-vero-accent" style="letter-spacing: -0.015em;">
-							vero.dev
-						</a>
-					<div class="flex gap-6">
-						<a href="/" class="text-vero-text-mid hover:text-vero-accent transition-colors text-sm font-medium">Home</a>
-						<a href="/blog/first-post" class="text-vero-text-mid hover:text-vero-accent transition-colors text-sm font-medium">Blog</a>
-						<a href="/resume" class="text-vero-text-mid hover:text-vero-accent transition-colors text-sm font-medium">Resume</a>
-					</div>
+		<div class="relative z-10 flex min-h-screen flex-col">
+			<header class="sticky top-0 z-40 border-b border-vero-border bg-vero-bg/85 backdrop-blur-md">
+				<nav class="max-w-[calc(49.75rem+3rem)] mx-auto px-6 h-16 flex items-center justify-between" aria-label="Main">
+					<a href="/" class="group flex items-center gap-2.5 font-sans font-semibold text-[1.125rem] text-vero-accent" style="letter-spacing: -0.01em;">
+						<svg class="h-5 w-5 transition-transform duration-300 group-hover:-rotate-6" viewBox="0 0 20 20" aria-hidden="true">
+							<path d="M3.5 14.5 C 6 14, 7 5.5, 10 5.5 S 14 13, 16.5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+							<circle cx="3.5" cy="14.5" r="2" fill="currentColor" />
+							<circle cx="16.5" cy="5" r="2" fill="currentColor" />
+						</svg>
+						vero.dev
+					</a>
+					<div class="flex items-center gap-5 sm:gap-7">
+						{nav.map((item) => (
+							<a href={item.href} class:list={['nav-link', item.wideOnly && 'max-sm:hidden']} aria-current={item.match(path) ? 'page' : undefined}>{item.label}</a>
+						))}
+						<button type="button" class="theme-toggle" data-theme-toggle aria-label="Switch to dark theme">
+							<svg class="theme-icon-moon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16.5 12.2A7 7 0 0 1 7.8 3.5a7 7 0 1 0 8.7 8.7Z" /></svg>
+							<svg class="theme-icon-sun" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="3.5" /><path d="M10 1.75v1.5M10 16.75v1.5M1.75 10h1.5M16.75 10h1.5M4.2 4.2l1.06 1.06M14.74 14.74l1.06 1.06M4.2 15.8l1.06-1.06M14.74 5.26l1.06-1.06" /></svg>
+						</button>
 					</div>
 				</nav>
 			</header>
-			<slot />
-			<footer class="border-t border-vero-border bg-vero-bg mt-12">
-				<div class="max-w-3xl mx-auto px-6 py-6 text-center text-vero-text-muted text-sm">
-					<p>&copy; 2025 Joe Vero. All rights reserved.</p>
+
+			<div class="page-frame flex-1">
+				<slot />
+			</div>
+
+			<footer class="border-t border-vero-border mt-16">
+				<div class="max-w-[calc(49.75rem+3rem)] mx-auto px-6 py-8 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between text-sm text-vero-text-muted">
+					<p>&copy; {new Date().getFullYear()} Joe Vero</p>
+					<div class="flex gap-6">
+						<a href="mailto:joe@vero.dev" class="hover:text-vero-accent transition-colors">joe@vero.dev</a>
+						<a href="/resume" class="hover:text-vero-accent transition-colors">Resume</a>
+					</div>
 				</div>
 			</footer>
 		</div>
 	</body>
 </html>
+
+<script>
+	const toggle = document.querySelector<HTMLButtonElement>('[data-theme-toggle]');
+	const root = document.documentElement;
+	const systemDark = window.matchMedia('(prefers-color-scheme: dark)');
+	const isDark = () => (root.dataset.theme ? root.dataset.theme === 'dark' : systemDark.matches);
+	const themeColors = document.querySelectorAll('meta[name="theme-color"]');
+	const sync = () => {
+		toggle?.setAttribute('aria-label', isDark() ? 'Switch to light theme' : 'Switch to dark theme');
+		// Browser chrome follows the page, including a manual choice
+		themeColors.forEach((meta) => meta.setAttribute('content', isDark() ? '#1B1916' : '#F0EDE8'));
+	};
+
+	sync();
+	systemDark.addEventListener('change', sync);
+	toggle?.addEventListener('click', () => {
+		const next = isDark() ? 'light' : 'dark';
+		root.dataset.theme = next;
+		try {
+			localStorage.setItem('theme', next);
+		} catch {}
+		sync();
+	});
+</script>
 
 <style>
 	html,

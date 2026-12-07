@@ -1,43 +1,69 @@
 ---
 import { getCollection, render } from 'astro:content';
 import Layout from '../../layouts/Layout.astro';
-import SidenotesInit from '../../components/SidenotesInit.astro';
+import SidenoteToggle from '../../components/SidenoteToggle.astro';
+import CiteThis from '../../components/CiteThis.astro';
+import { formatDate, isoDate } from '../../lib/dates';
+import { readingTime } from '../../lib/reading-time';
 
 export async function getStaticPaths() {
-  const posts = await getCollection('blog', ({ data }) => !data.draft);
-  return posts.map((post) => ({
+  const posts = (await getCollection('blog', ({ data }) => !data.draft))
+    .sort((a, b) => a.data.date.valueOf() - b.data.date.valueOf());
+  return posts.map((post, i) => ({
     params: { slug: post.id },
-    props: { post },
+    props: { post, prev: posts[i - 1], next: posts[i + 1] },
   }));
 }
 
-const { post } = Astro.props;
+const { post, prev, next } = Astro.props;
 const { Content } = await render(post);
+const interactive = post.data.tags?.includes('interactive');
+const kicker = post.data.tags?.[0];
+const minutes = readingTime(post.body ?? '');
 ---
 
-<Layout>
-  <main class="max-w-3xl mx-auto px-6 py-12 relative">
-    <article class="bg-vero-card rounded-lg py-5 px-6 shadow-warm border border-vero-border animate-fade-in relative">
-      <header class="mb-8 pb-6 border-b border-vero-border animate-slide-up">
-        <h1 class="text-3xl font-normal mb-3 font-serif text-vero-text" style="letter-spacing: -0.025em;">
-          {post.data.title}
-        </h1>
-        <p class="text-vero-text-mid text-sm" style="line-height: 1.8;">{post.data.description}</p>
-        <time class="text-xs text-vero-text-muted" datetime={post.data.date.toISOString().split('T')[0]}>
-          {post.data.date.toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' })}
-        </time>
+<Layout title={post.data.title} description={post.data.description}>
+  <main class="mx-auto max-w-[calc(49.75rem+3rem)] px-6 pt-12 pb-8 sm:pt-16">
+    <article>
+      <header class="post-header">
+        <a href="/blog" class="inline-flex items-center gap-1.5 text-sm text-vero-text-muted hover:text-vero-accent transition-colors">
+          <svg class="h-3.5 w-3.5" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3.5 5.5 8l4.5 4.5" /></svg>
+          All posts
+        </a>
+        {kicker && <p class="post-kicker">{kicker.replace(/-/g, ' ')}</p>}
+        <h1 class="post-h1">{post.data.title}</h1>
+        <p class="post-dek">{post.data.description}</p>
+        <div class="post-meta">
+          <time datetime={isoDate(post.data.date)}>{formatDate(post.data.date)}</time>
+          <span>{minutes} min read</span>
+          {interactive && <span class="post-meta-tag">Interactive</span>}
+        </div>
       </header>
 
-      <div class="prose prose-vero max-w-none animate-fade-in">
+      <div class="post-body prose prose-vero max-w-none">
         <Content />
       </div>
-      <SidenotesInit />
+      <div class="post-body">
+        <CiteThis title={post.data.title} date={post.data.date} slug={post.id} />
+      </div>
+      <SidenoteToggle />
     </article>
+
+    {(prev || next) && (
+      <nav class="mt-14 grid gap-4 sm:grid-cols-2" aria-label="More posts">
+        {prev ? (
+          <a href={`/blog/${prev.id}`} class="group rounded-xl border border-vero-border px-5 py-4 hover:border-vero-border-med transition-colors">
+            <span class="text-sm text-vero-text-muted">Previous</span>
+            <span class="mt-1 block font-serif text-lg leading-snug text-vero-text group-hover:text-vero-accent transition-colors">{prev.data.title}</span>
+          </a>
+        ) : null}
+        {next && (
+          <a href={`/blog/${next.id}`} class="group sm:col-start-2 rounded-xl border border-vero-border px-5 py-4 sm:text-right hover:border-vero-border-med transition-colors">
+            <span class="text-sm text-vero-text-muted">Next</span>
+            <span class="mt-1 block font-serif text-lg leading-snug text-vero-text group-hover:text-vero-accent transition-colors">{next.data.title}</span>
+          </a>
+        )}
+      </nav>
+    )}
   </main>
 </Layout>
-
-<style>
-  main {
-    min-height: 100vh;
-  }
-</style>

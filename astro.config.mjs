@@ -9,6 +9,7 @@ import remarkSidenotes from './src/plugins/remark-sidenotes.mjs';
 
 // https://astro.build/config
 export default defineConfig({
+  site: 'https://vero.dev',
   markdown: {
     remarkPlugins: [remarkSidenotes],
   },

@@ -1,0 +1,92 @@
+---
+interface Props {
+	title: string;
+	date: Date;
+	slug: string;
+}
+
+const { title, date, slug } = Astro.props;
+const url = new URL(`/blog/${slug}`, Astro.site ?? 'https://vero.dev').href;
+const year = date.getUTCFullYear();
+const longDate = date.toLocaleDateString('en-US', { month: 'long', day: 'numeric', timeZone: 'UTC' });
+
+const apa = `Vero, J. (${year}, ${longDate}). ${title}. vero.dev. ${url}`;
+const bibtex = `@misc{vero${year}${slug.replace(/[^a-z0-9]/gi, '')},
+  author = {Vero, Joe},
+  title = {${title}},
+  year = {${year}},
+  howpublished = {\\url{${url}}},
+  note = {Blog post, vero.dev}
+}`;
+---
+
+<section class="cite" aria-labelledby="cite-heading">
+	<h2 id="cite-heading" class="cite-heading">Cite this post</h2>
+	<p class="cite-text">
+		Vero, J. ({year}, {longDate}). <em>{title}</em>. vero.dev. <a href={url}>{url}</a>
+	</p>
+	<div class="cite-actions">
+		<button type="button" class="btn btn-quiet" data-copy={apa}>Copy APA</button>
+		<button type="button" class="btn btn-quiet" data-copy={bibtex}>Copy BibTeX</button>
+		<span class="cite-status" role="status"></span>
+	</div>
+</section>
+
+<script>
+	for (const button of document.querySelectorAll<HTMLButtonElement>('.cite [data-copy]')) {
+		button.addEventListener('click', async () => {
+			const status = button.parentElement?.querySelector('.cite-status');
+			try {
+				await navigator.clipboard.writeText(button.dataset.copy ?? '');
+				if (status) status.textContent = `${button.textContent?.replace('Copy ', '')} citation copied`;
+			} catch {
+				if (status) status.textContent = 'Copy failed. Select the citation text instead.';
+			}
+		});
+	}
+</script>
+
+<style>
+	.cite {
+		margin-top: 3rem;
+		padding-top: 1.75rem;
+		border-top: 1px solid var(--rule);
+	}
+	.cite-heading {
+		font-family: var(--sans);
+		font-size: 1rem;
+		font-weight: 600;
+		color: var(--ink);
+		margin: 0 0 0.75rem;
+	}
+	.cite-text {
+		font-family: var(--serif);
+		font-size: 1rem;
+		line-height: 1.6;
+		color: var(--ink-mid);
+		padding-left: 2em;
+		text-indent: -2em;
+		overflow-wrap: anywhere;
+		margin: 0;
+	}
+	.cite-text a {
+		color: var(--rust);
+		text-decoration: none;
+	}
+	.cite-text a:hover {
+		text-decoration: underline;
+		text-underline-offset: 3px;
+	}
+	.cite-actions {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.5rem 0.75rem;
+		margin-top: 1rem;
+		font-family: var(--sans);
+	}
+	.cite-status {
+		font-size: 0.8125rem;
+		color: var(--ink-muted);
+	}
+</style>
