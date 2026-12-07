@@ -1,0 +1,43 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { renderMdx } from './helpers/render-mdx.mjs';
+
+test('emits ref button followed by inline note span', async () => {
+  const html = await renderMdx('Depth is linear.((1)) Next.\n\n```sidenote 1\nSee **Dyck** work.\n```\n');
+  assert.match(html, /<button type="button" class="sidenote-ref" aria-expanded="false" aria-controls="sidenote-1" aria-label="Sidenote 1">1<\/button><span class="sidenote" id="sidenote-1" role="note"><span class="sidenote-num">1<\/span>See <strong>Dyck<\/strong> work\.<\/span>/);
+  assert.doesNotMatch(html, /sidenotes-container|data-content|<pre/);
+});
+
+test('renders inline code and links in notes', async () => {
+  const html = await renderMdx('A((1))\n\n```sidenote 1\nUse `x` and [y](https://e.com).\n```\n');
+  assert.match(html, /<code>x<\/code>/);
+  assert.match(html, /<a href="https:\/\/e.com">y<\/a>/);
+});
+
+test('supports two refs in one paragraph and refs in list items', async () => {
+  const html = await renderMdx('A((1)) B((2))\n\n- item((3))\n\n```sidenote 1\none\n```\n\n```sidenote 2\ntwo\n```\n\n```sidenote 3\nthree\n```\n');
+  for (const n of [1, 2, 3]) assert.match(html, new RegExp(`id="sidenote-${n}"`));
+});
+
+test('leaves ((N)) inside inline code alone', async () => {
+  const html = await renderMdx('Write `((1))` literally.\n');
+  assert.match(html, /<code>\(\(1\)\)<\/code>/);
+});
+
+test('fails on a ref without a note', async () => {
+  await assert.rejects(renderMdx('A((4))\n'), /Sidenote 4/);
+});
+
+test('fails on block content in a note', async () => {
+  await assert.rejects(renderMdx('A((1))\n\n```sidenote 1\nPara one.\n\nPara two.\n```\n'), /Sidenote 1.*inline/);
+});
+
+test('fails on a ref in a heading or blockquote', async () => {
+  await assert.rejects(renderMdx('## Title((1))\n\n```sidenote 1\nx\n```\n'), /Sidenote 1.*paragraph/);
+  await assert.rejects(renderMdx('> quote((1))\n\n```sidenote 1\nx\n```\n'), /Sidenote 1.*paragraph/);
+});
+
+test('drops an unreferenced note block silently', async () => {
+  const html = await renderMdx('Plain.\n\n```sidenote 9\nunused\n```\n');
+  assert.doesNotMatch(html, /sidenote|unused/);
+});
