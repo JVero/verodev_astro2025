@@ -85,9 +85,19 @@ export default function remarkSidenotes() {
       const parts = [];
       let last = 0;
       for (const match of node.value.matchAll(SIDENOTE_REF_RE)) {
-        if (match.index > last) parts.push({ type: 'text', value: node.value.slice(last, match.index) });
         const num = parseInt(match[1], 10);
-        parts.push(...refNodes(num, noteChildren(num)));
+        const [button, note] = refNodes(num, noteChildren(num));
+        // Glue the ref to the word before it so the number never starts a line
+        const before = node.value.slice(last, match.index);
+        const word = before.match(/\S+$/)?.[0];
+        if (word) {
+          const rest = before.slice(0, before.length - word.length);
+          if (rest) parts.push({ type: 'text', value: rest });
+          parts.push(element('span', [attr('class', 'sidenote-anchor')], [{ type: 'text', value: word }, button]), note);
+        } else {
+          if (before) parts.push({ type: 'text', value: before });
+          parts.push(button, note);
+        }
         last = match.index + match[0].length;
       }
       if (last < node.value.length) parts.push({ type: 'text', value: node.value.slice(last) });

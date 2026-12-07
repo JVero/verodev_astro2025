@@ -4,7 +4,7 @@ import { renderMdx } from './helpers/render-mdx.mjs';
 
 test('emits ref button followed by inline note span', async () => {
   const html = await renderMdx('Depth is linear.((1)) Next.\n\n```sidenote 1\nSee **Dyck** work.\n```\n');
-  assert.match(html, /<button type="button" class="sidenote-ref" aria-expanded="false" aria-controls="sidenote-1" aria-label="Sidenote 1">1<\/button><span class="sidenote" id="sidenote-1" role="note"><span class="sidenote-num">1<\/span>See <strong>Dyck<\/strong> work\.<\/span>/);
+  assert.match(html, /<button type="button" class="sidenote-ref" aria-expanded="false" aria-controls="sidenote-1" aria-label="Sidenote 1">1<\/button><\/span><span class="sidenote" id="sidenote-1" role="note"><span class="sidenote-num">1<\/span>See <strong>Dyck<\/strong> work\.<\/span>/);
   assert.doesNotMatch(html, /sidenotes-container|data-content|<pre/);
 });
 
@@ -40,4 +40,9 @@ test('fails on a ref in a heading or blockquote', async () => {
 test('drops an unreferenced note block silently', async () => {
   const html = await renderMdx('Plain.\n\n```sidenote 9\nunused\n```\n');
   assert.doesNotMatch(html, /sidenote|unused/);
+});
+
+test('keeps the ref on the same line as the word before it', async () => {
+  const html = await renderMdx('How deep it is.((1)) Next.\n\n```sidenote 1\nx\n```\n');
+  assert.match(html, /How deep it <span class="sidenote-anchor">is\.<button/);
 });

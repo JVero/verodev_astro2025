@@ -1,0 +1,16 @@
+---
+interface Props {
+	/** text: the text column; wide: text plus margin; full: the whole viewport */
+	size?: 'text' | 'wide' | 'full';
+}
+
+const { size = 'wide' } = Astro.props;
+const hasCaption = Astro.slots.has('caption');
+---
+
+<figure class={`l-${size}`}>
+	<slot />
+	{hasCaption && (
+		<figcaption><slot name="caption" /></figcaption>
+	)}
+</figure>
