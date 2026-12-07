@@ -40,7 +40,7 @@ const width = targets[targets.length - 1].x + 23;
 	{targets.map((t, i) => (
 		<g class="trace-target" style={`--hit: ${START_S + i * SEGMENT_S}s`}>
 			<circle cx={t.x} cy={t.y} r="15" stroke-width="1.5" />
-			<text x={t.x} y={t.y} text-anchor="middle" dominant-baseline="central" font-family="Newsreader, Georgia, serif" font-size="15">{t.label}</text>
+			<text x={t.x} y={t.y} text-anchor="middle" dominant-baseline="central" style="font-family: var(--mono)" font-size="13">{t.label}</text>
 		</g>
 	))}
 </svg>

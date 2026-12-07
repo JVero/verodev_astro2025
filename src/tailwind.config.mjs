@@ -19,8 +19,9 @@ export default {
         'vero-accent-hover': 'var(--rust-deep)',
       },
       fontFamily: {
-        'serif': ['"Newsreader"', 'ui-serif', 'Georgia', 'Cambria', 'serif'],
-        'sans': ['-apple-system', 'system-ui', '"Segoe UI"', 'sans-serif'],
+        'serif': ['"IBM Plex Serif"', 'ui-serif', 'Georgia', 'serif'],
+        'sans': ['"IBM Plex Sans"', '-apple-system', 'system-ui', 'sans-serif'],
+        'mono': ['"IBM Plex Mono"', 'ui-monospace', '"SF Mono"', 'Menlo', 'monospace'],
       },
       boxShadow: {
         'paper': '0 1px 0 rgba(120,110,100,0.05), 0 8px 24px -12px var(--shadow)',
