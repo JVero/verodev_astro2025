@@ -1,0 +1,15 @@
+/* Still charts for the addition-steering post; type and panels come from LineFigure.css */
+.still-panels { display: grid; align-items: end; gap: 1.25rem 1rem; }
+.still-panels.two { grid-template-columns: 1fr 1fr; }
+.still-panel { min-width: 0; }
+.still-panel p { margin: 0 0 0.35rem; line-height: 1.35; font-weight: 600; color: var(--ink); }
+.still-panel svg { display: block; width: 100%; }
+.still-panel text { fill: var(--ink-muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.still-panel .cell { fill: var(--ink); }
+.still-panel .cell.on-rust { fill: var(--on-rust); }
+.still-panel .cell.on-right { fill: var(--on-right); }
+.still .line-key i.dot { width: 0.6rem; height: 0.6rem; border-radius: 50%; }
+@media (max-width: 520px) {
+  .still-panels { gap: 1rem 0.5rem; }
+  .still-panel p { font-size: 0.75rem; }
+}

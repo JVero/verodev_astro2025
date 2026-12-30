@@ -11,6 +11,7 @@ draft: true
 import PlotFigure from '../../components/PlotFigure.astro';
 import FixWindows from '../../components/FixWindows.jsx';
 import LineFigure from '../../components/LineFigure.jsx';
+import StillFigure from '../../components/StillFigure.jsx';
 
 Large Language Models are oftentimes wrong, and we want them to be right. To figure out how to make them right, we must first understand why they're wrong, and how they're wrong, which turn out to be separate questions. To start, it would be nice to use something that can be verifiably right. Addition is a simple, well-defined problem that small models occasionally struggle with. For the purpose of this post we will focus on the addition of two, two digit numbers. As you'll see below, once you know how the model is wrong, you can point it in generally the right direction. Interestingly, what the direction means on layer 16 is different than what the direction means on layer 20.
 
@@ -44,34 +45,40 @@ Result:
 
 Answers are generated using teacher forcing, for efficiency, but result in an equivalent evaluation of correctness. The orange dots below shows the pairs of values that result in an incorrect answer. It's worth saying that even a tiny Large Language Model is still quite accurate at two digit arithmetic. Overall Qwen gives 333 incorrect responses over all 8100, giving an accuracy of (8100-333) / 8100 = 96% .
 
-<PlotFigure n={1} size="wide" images={[{"file": "addition-steering/fig1a", "alt": "Two scatter plots of operand pairs (x, y) the model gets wrong. For sums below 100, errors cluster along diagonals of constant sum. For sums of 100 or more, errors are more scattered."}]}>
+<PlotFigure n={1} size="wide">
+<StillFigure kind="map" label={"Two scatter plots of operand pairs (x, y) the model gets wrong. For sums below 100, errors cluster along diagonals of constant sum. For sums of 100 or more, errors are more scattered."} client:visible />
 </PlotFigure>
 
 I split the mistakes by whether the true sum is 2 or 3 digits to emphasize a particular distinction between them. When the true sum is less than 100, errors mainly occur on the diagonals of constant x + y, whose sums are close to a multiple of 10. For sums ≥ 100, the model was less accurate overall. Figure 2 visualizes this concretely, showing the ones digit of the true values where Qwen makes arithmetic mistakes. The rest of the work is dedicated to better understanding the mechanism of why the carry failures happen, and whether they can be fixed.
 
-<PlotFigure n={2} size="wide" images={[{"file": "addition-steering/fig2", "alt": "Bar charts of the ones digit of the true sum for wrong answers. Below 100, most errors have a ones digit of 9 or 0. At 100 and up, errors are spread over all digits, with peaks at 0 and 9."}]}>
+<PlotFigure n={2} size="wide">
+<StillFigure kind="ones" label={"Bar charts of the ones digit of the true sum for wrong answers. Below 100, most errors have a ones digit of 9 or 0. At 100 and up, errors are spread over all digits, with peaks at 0 and 9."} client:visible />
 </PlotFigure>
 
 Figure 3 here shows the error *rate* as a function of the sum. Yes, I do notice that the larger values have a higher error rate than the transition from 2 digit to 3 digit, but that is Future Work™️. The jump from two digit to three digit is a very tractable problem to understand.
 
-<PlotFigure n={3} size="text" images={[{"file": "addition-steering/fig3_5", "alt": "Histogram of error rate against true sum in bins of 10. About 9% for sums of 90 to 99, against under 3% for 80 to 89 and about 4% for 100 to 109. The highest rate, about 15%, is near 170 to 180."}]}>
+<PlotFigure n={3} size="text">
+<StillFigure kind="rate" label={"Histogram of error rate against true sum in bins of 10. About 9% for sums of 90 to 99, against under 3% for 80 to 89 and about 4% for 100 to 109. The highest rate, about 15%, is near 170 to 180."} client:visible />
 </PlotFigure>
 
-The jump in error rate, right below 100, suggests that a major source of error is the boundary between two and three digit numbers, denoted by the green squares in the top left and bottom right corners of figure 4. In those cases, the model output a 9 when it should have output a 1, and vice versa. If we focus on the samples the model *does* get correct, at what layer can we linearly decode particular properties of the answer, such that we can see what "correct behavior" looks like? Secondly, can we use that correct behavior to fix the residual streams that end up incorrect, or is that signal correlation rather than causation?
+The jump in error rate, right below 100, suggests that a major source of error is the boundary between two and three digit numbers, denoted by the squares in the top left and bottom right corners of figure 4. In those cases, the model output a 9 when it should have output a 1, and vice versa. If we focus on the samples the model *does* get correct, at what layer can we linearly decode particular properties of the answer, such that we can see what "correct behavior" looks like? Secondly, can we use that correct behavior to fix the residual streams that end up incorrect, or is that signal correlation rather than causation?
 
-<PlotFigure n={4} size="text" images={[{"file": "addition-steering/fig4_5", "alt": "Heatmap of true first digit against output first digit for wrong answers, log color scale. The corners where 1 and 9 are swapped stand out."}]}>
+<PlotFigure n={4} size="text">
+<StillFigure kind="digits" label={"Heatmap of true first digit against output first digit for wrong answers, log color scale. The corners where 1 and 9 are swapped stand out."} client:visible />
 </PlotFigure>
 
 ## Finding the signal
 
 Qwen2.5-0.5B is a 24 layer model with a `hidden_size` of 896, which gives us 24 potential places to probe for linearly decodable intent. For each of the 24 layers, I trained a logistic regression classifier. The inputs were limited to residual streams that ultimately resulted in correct values, represented as the raw 896 dimension vectors. I limited the labels to two classes, based on the correct response C, where 0 : C &lt; 100 and 1: C ≥ 100. The model scores > 0.999 around layer 16 on the test set. The intent to output a "1" as the first token is clearly decodable, and increases through the layers, before plateauing at layer 16.((2))
 
-<PlotFigure n={5} size="text" images={[{"file": "addition-steering/fig5", "alt": "Linear probe accuracy by layer. Rises from 0.6 (the majority-class baseline) at layer 0 to about 0.97 by layers 9 to 13 and above 0.999 from layer 16."}]}>
+<PlotFigure n={5} size="text">
+<StillFigure kind="probe" label={"Linear probe accuracy by layer. Rises from 0.6 (the majority-class baseline) at layer 0 to about 0.97 by layers 9 to 13 and above 0.999 from layer 16."} client:visible />
 </PlotFigure>
 
 Looking at six of the decision functions plotted as a function of the true sum, a few patterns emerge. First is that in early layers you can see that the decision function score encodes something more correlated with the magnitude rather than the "3-digitness" of the result. This is interesting! It suggests that, in earlier layers its base-ness isn't as linearly decodable, but is more faithfully represented on a gradient. The score clearly increases with the true sum value, but the relationship is monotonic, even though the output is a token decision, as is visualized in layer 23's step-like curve. To test whether the model actually uses this direction, I decided to see if steering the residual stream directly along this direction also changes the output. The score value is w r + b, where w is the logistic regression coefficients, r is the residual vector, and b is the bias. The Cauchy-Schwarz Inequality tells us that |w . r | &lt;= ||w|| ||r||((3)), where they're only equal when r and w are parallel. Therefore, pushing the residual along the direction of w is how you'd most efficiently change the score, for a fixed steering magnitude.
 
-<PlotFigure n={6} size="wide" images={[{"file": "addition-steering/decision2", "alt": "Layer 2: probe score against true sum, a broad, noisy, roughly linear increase."}, {"file": "addition-steering/decision10", "alt": "Layer 10: probe score against true sum, a tight, nearly straight line crossing zero at 100."}, {"file": "addition-steering/decision14", "alt": "Layer 14: probe score against true sum, still close to a straight line crossing zero at 100."}, {"file": "addition-steering/decision16", "alt": "Layer 16: probe score against true sum, a gentle S shape that crosses zero at 100."}, {"file": "addition-steering/decision20", "alt": "Layer 20: probe score against true sum, close to a step at 100, with two noisy, roughly flat levels on either side."}, {"file": "addition-steering/decision23", "alt": "Layer 23: probe score against true sum, a sharp step at 100."}]}>
+<PlotFigure n={6} size="wide">
+<StillFigure kind="decisions" label={"Layer 2: probe score against true sum, a broad, noisy, roughly linear increase. Layer 10: probe score against true sum, a tight, nearly straight line crossing zero at 100. Layer 14: probe score against true sum, still close to a straight line crossing zero at 100. Layer 16: probe score against true sum, a gentle S shape that crosses zero at 100. Layer 20: probe score against true sum, close to a step at 100, with two noisy, roughly flat levels on either side. Layer 23: probe score against true sum, a sharp step at 100."} client:visible />
 </PlotFigure>
 
 ## Steering
@@ -186,7 +193,8 @@ In conclusion, the probe is very honest. In later layers it sees "Is the true le
 
 ### Are the steering vectors related layer-to-layer?
 
-<PlotFigure n={16} size="text" images={[{"file": "addition-steering/probe_cosines", "alt": "Heatmap of cosine similarity between probes for layers 14 to 22. Neighboring layers overlap (0.56 to 0.88 for most), but layers 15 and 16 only 0.18, and layers 16 and 20 only 0.15."}]}>
+<PlotFigure n={16} size="text">
+<StillFigure kind="cosines" label={"Heatmap of cosine similarity between probes for layers 14 to 22. Neighboring layers overlap (0.56 to 0.88 for most), but layers 15 and 16 only 0.18, and layers 16 and 20 only 0.15."} client:visible />
 <span slot="caption">shows the pairwise cosine similarity between layers.</span>
 </PlotFigure>
 

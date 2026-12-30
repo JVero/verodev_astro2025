@@ -1,10 +1,4 @@
 /* Line charts for the addition-steering post */
-:root { --ramp-early: #92B7DC; --ramp-late: #12375E; --backdrop: #BDB5A9; }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) { --ramp-early: #36536F; --ramp-late: #C3DFF8; --backdrop: #5D564E; }
-}
-:root[data-theme="dark"] { --ramp-early: #36536F; --ramp-late: #C3DFF8; --backdrop: #5D564E; }
-
 .line-figure { font-family: var(--sans); font-size: 0.8125rem; line-height: 1.5; color: var(--ink-mid); }
 .line-bar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.25rem 1.5rem; margin-bottom: 0.75rem; }
 .line-key { display: flex; align-items: center; gap: 1rem; }

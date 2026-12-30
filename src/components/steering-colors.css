@@ -1,0 +1,6 @@
+/* Colors for the addition-steering figures. --right: right answers and the steering vector. --high: mistakes, and answers too high. */
+:root { --low: #D3CCC1; --right: #3070B3; --high: #C0664C; --sweet: #DCE6EF; --on-right: #FFFFFF; --ramp-early: #92B7DC; --ramp-late: #12375E; --backdrop: #BDB5A9; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --low: #4F4942; --right: #5592D0; --high: #D0745A; --sweet: #2E3A47; --on-right: #1B1916; --ramp-early: #36536F; --ramp-late: #C3DFF8; --backdrop: #5D564E; }
+}
+:root[data-theme="dark"] { --low: #4F4942; --right: #5592D0; --high: #D0745A; --sweet: #2E3A47; --on-right: #1B1916; --ramp-early: #36536F; --ramp-late: #C3DFF8; --backdrop: #5D564E; }

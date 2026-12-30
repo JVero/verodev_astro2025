@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import data from '../data/addition-steering.json';
+import './steering-colors.css';
 import './FixWindows.css';
 
 // One row per sum the model got too low, colored by its answer as the push grows.

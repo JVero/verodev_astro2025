@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import figures from '../data/addition-steering-lines.json';
+import './steering-colors.css';
 import './LineFigure.css';
 
 // Percent of answers right (or fixed) against push strength, in side-by-side panels.

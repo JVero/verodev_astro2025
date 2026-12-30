@@ -1,10 +1,4 @@
 /* Row figures for the addition-steering post: too low, right, too high */
-:root { --low: #D3CCC1; --right: #3070B3; --high: #C0664C; --sweet: #DCE6EF; }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) { --low: #4F4942; --right: #5592D0; --high: #D0745A; --sweet: #2E3A47; }
-}
-:root[data-theme="dark"] { --low: #4F4942; --right: #5592D0; --high: #D0745A; --sweet: #2E3A47; }
-
 .fix-windows { font-family: var(--sans); font-size: 0.8125rem; line-height: 1.5; color: var(--ink-mid); }
 .fix-bar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.25rem 1.5rem; margin-bottom: 0.75rem; }
 .fix-key { display: flex; gap: 1rem; }
