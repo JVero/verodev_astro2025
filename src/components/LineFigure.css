@@ -1,0 +1,26 @@
+/* Line charts for the addition-steering post */
+:root { --ramp-early: #92B7DC; --ramp-late: #12375E; --backdrop: #BDB5A9; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --ramp-early: #36536F; --ramp-late: #C3DFF8; --backdrop: #5D564E; }
+}
+:root[data-theme="dark"] { --ramp-early: #36536F; --ramp-late: #C3DFF8; --backdrop: #5D564E; }
+
+.line-figure { font-family: var(--sans); font-size: 0.8125rem; line-height: 1.5; color: var(--ink-mid); }
+.line-bar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.25rem 1.5rem; margin-bottom: 0.75rem; }
+.line-key { display: flex; align-items: center; gap: 1rem; }
+.line-key span { display: inline-flex; align-items: center; gap: 0.4rem; }
+.line-key i { width: 1.25rem; height: 3px; border-radius: 2px; }
+.line-ramp { gap: 2px !important; margin: 0 0.35rem; }
+.line-ramp i { width: 0.9rem; height: 0.7rem; border-radius: 2px; }
+.line-panels { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem 1rem; }
+.line-panel { position: relative; min-width: 0; }
+.line-panel p { margin: 0 0 0.25rem; padding-left: 34px; line-height: 1.35; }
+.line-panel p b { display: block; font-weight: 600; color: var(--ink); }
+.line-panel svg { display: block; width: 100%; touch-action: pan-y; }
+.line-panel text { fill: var(--ink-muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.line-panel path { fill: none; stroke-linejoin: round; transition: opacity 0.12s ease; }
+.line-panel .line-value { fill: var(--ink); font-size: 14px; font-weight: 600; stroke: var(--paper); stroke-width: 4px; paint-order: stroke; }
+@media (max-width: 520px) {
+  .line-panels { gap: 1rem 0.5rem; }
+  .line-panel p { padding-left: 0; font-size: 0.75rem; }
+}

@@ -7,7 +7,8 @@ import { formatDate, isoDate } from '../../lib/dates';
 import { readingTime } from '../../lib/reading-time';
 
 export async function getStaticPaths() {
-  const posts = (await getCollection('blog', ({ data }) => !data.draft))
+  // Drafts open by URL on the dev server, but never build
+  const posts = (await getCollection('blog', ({ data }) => import.meta.env.DEV || !data.draft))
     .sort((a, b) => a.data.date.valueOf() - b.data.date.valueOf());
   return posts.map((post, i) => ({
     params: { slug: post.id },

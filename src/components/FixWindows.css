@@ -1,0 +1,30 @@
+/* Row figures for the addition-steering post: too low, right, too high */
+:root { --low: #D3CCC1; --right: #3070B3; --high: #C0664C; --sweet: #DCE6EF; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --low: #4F4942; --right: #5592D0; --high: #D0745A; --sweet: #2E3A47; }
+}
+:root[data-theme="dark"] { --low: #4F4942; --right: #5592D0; --high: #D0745A; --sweet: #2E3A47; }
+
+.fix-windows { font-family: var(--sans); font-size: 0.8125rem; line-height: 1.5; color: var(--ink-mid); }
+.fix-bar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.25rem 1.5rem; margin-bottom: 0.75rem; }
+.fix-key { display: flex; gap: 1rem; }
+.fix-key span { display: inline-flex; align-items: center; gap: 0.4rem; }
+.fix-key i { width: 0.8rem; height: 0.8rem; border-radius: 3px; }
+.fix-plot { position: relative; }
+.fix-plot svg { display: block; width: 100%; cursor: pointer; touch-action: pan-y; }
+.fix-plot svg:focus:not(:focus-visible) { outline: none; }
+.fix-plot text { fill: var(--ink-muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.fix-plot .fix-pair { font-size: 10.5px; }
+.fix-plot .fix-head { fill: var(--ink); font-size: 13px; font-weight: 600; }
+.fix-plot .fix-on { fill: var(--ink); font-weight: 600; }
+.fix-tip { position: absolute; pointer-events: none; z-index: 2; width: max-content; max-width: 15rem; padding: 0.6rem 0.75rem;
+  background: var(--card); border: 1px solid var(--rule-med); border-radius: 8px; box-shadow: 0 6px 20px -6px var(--shadow); }
+.fix-tip strong { display: block; font-size: 1.125rem; line-height: 1.35; font-weight: 600; color: var(--ink); }
+.fix-tip div { margin-top: 0.4rem; padding-top: 0.4rem; border-top: 1px solid var(--rule); }
+.fix-tip b { color: var(--ink); font-weight: 600; }
+.fix-windows details { margin-top: 0.75rem; }
+.fix-windows summary { cursor: pointer; color: var(--ink-muted); }
+.fix-windows summary:hover { color: var(--rust); }
+.fix-table { overflow-x: auto; margin-top: 0.5rem; }
+.fix-table td { white-space: nowrap; }
+.fix-table .data-table :is(th, td) { text-align: left; }

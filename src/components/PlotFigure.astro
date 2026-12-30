@@ -1,0 +1,39 @@
+---
+import { Image } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+
+interface Props {
+	/** Figure number, written out because the post's text refers to it */
+	n: number;
+	/** Paths under src/assets/posts, without .png */
+	images?: { file: string; alt: string }[];
+	size?: 'text' | 'wide';
+}
+
+const { n, images = [], size = 'wide' } = Astro.props;
+const files = import.meta.glob<ImageMetadata>('../assets/posts/**/*.png', { eager: true, import: 'default' });
+const plots = images.map(({ file, alt }) => {
+	const src = files[`../assets/posts/${file}.png`];
+	if (!src) throw new Error(`Figure ${n}: no image at src/assets/posts/${file}.png`);
+	return { src, alt };
+});
+---
+
+<figure id={`figure-${n}`} class:list={['plot-figure', `l-${size}`, 'not-prose']}>
+	{plots.length > 0 && (
+		<div class:list={['plot-plate', { 'plot-grid': plots.length > 1 }]}>
+			{plots.map(({ src, alt }) => <Image src={src} alt={alt} width={Math.min(src.width, plots.length > 1 ? 760 : 1520)} />)}
+		</div>
+	)}
+	<slot />
+	<figcaption><span class="plot-number">Figure {n}</span> <slot name="caption" /></figcaption>
+</figure>
+
+<style>
+	.plot-figure { margin: 2.25rem 0; }
+	/* The plots are drawn on white, so they keep a white plate in dark mode */
+	.plot-plate { padding: 0.75rem; background: #fff; border: 1px solid var(--rule); border-radius: 12px; }
+	.plot-plate :global(img) { display: block; width: 100%; height: auto; }
+	.plot-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+	.plot-number { font-weight: 600; color: var(--rust); }
+</style>
