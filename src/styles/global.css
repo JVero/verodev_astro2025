@@ -358,6 +358,11 @@ a.post-row:hover .post-title {
   content: none;
 }
 
+/* KaTeX runs large next to Plex */
+.prose-vero .katex {
+  font-size: 1.12em;
+}
+
 /* Code blocks: drop the inline-code chip, which would stripe every line */
 .prose-vero pre {
   white-space: pre-wrap;

@@ -20,8 +20,11 @@
     "astro": "^5.15.1",
     "html2canvas": "^1.4.1",
     "jspdf": "^3.0.3",
+    "katex": "^0.16.47",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
+    "rehype-katex": "^7.0.1",
+    "remark-math": "^6.0.0",
     "tailwindcss": "^4.1.16",
     "unist-util-visit": "^5.1.0",
     "unist-util-visit-parents": "^6.1.0"

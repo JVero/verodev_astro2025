@@ -1,10 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
 import data from '../data/addition-steering-stills.json';
+import Segmented from './Segmented';
 import './steering-colors.css';
 import './LineFigure.css';
 import './StillFigure.css';
 
-// The charts that don't need hovering. Mistakes are rust; right answers and the probe are blue.
+// The charts that don't need hovering (one has a toggle). Mistakes are rust; right answers and the probe are blue.
 
 const LEFT = 34;
 const range = (n, from = 0) => Array.from({ length: n }, (_, i) => i + from);
@@ -82,7 +83,7 @@ function Grid({ rows, labels, width, shade, show, color, on, xName, yName, flip 
               fill={p === null ? 'var(--rule)' : `color-mix(in oklab, var(${color}) ${p}%, var(--card))`} />
             {p !== null && (
               <text className={`cell ${p > 70 ? on : ''}`} x={left + (j + 0.5) * c} y={rowY(i) + c / 2 + 4} textAnchor="middle"
-                style={{ fontSize: Math.min(12, c * 0.38) }}>{show(v)}</text>
+                style={{ fontSize: Math.min(12, c * 0.38) }}>{show(v, i, j)}</text>
             )}
           </g>
         );
@@ -167,16 +168,19 @@ const KINDS = {
     })),
   },
   cosines: {
-    panels: (w) => [{
-      title: 'Cosine similarity between layer probes',
+    // Both views share the cosine's colors, so darker always means closer in direction
+    views: [{ value: 'cosine', label: 'Cosine similarity' }, { value: 'angle', label: 'Angle' }],
+    panels: (w, view) => [{
+      title: `${view === 'angle' ? 'Angle' : 'Cosine similarity'} between layer probes`,
       plot: <Grid rows={data.cosines} labels={range(9, 14)} width={w} color="--right" on="on-right" xName="Probe layer" yName="Probe layer"
-        shade={(v) => Math.round(v * 100)} show={(v) => v.toFixed(2)} />,
+        shade={(v) => Math.round(v * 100)} show={(v, i, j) => (view === 'angle' ? `${Math.round(data.angles[i][j])}°` : v.toFixed(2))} />,
     }],
   },
 };
 
 export default function StillFigure({ kind, label }) {
-  const { note, key, panels } = KINDS[kind];
+  const { note, key, views, panels } = KINDS[kind];
+  const [view, setView] = useState(views?.[0].value);
   const two = ['map', 'ones', 'decisions'].includes(kind);
   const box = useRef(null);
   const [width, setWidth] = useState(two ? 796 : 544);
@@ -189,15 +193,17 @@ export default function StillFigure({ kind, label }) {
 
   const each = two ? (width - (width < 520 ? 8 : 16)) / 2 : width;
   return (
-    <div className="line-figure still not-prose" role="img" aria-label={label}>
+    <div className="line-figure still not-prose">
+      {views && <div className="still-views"><Segmented label="Show as" options={views} value={view} onChange={setView} /></div>}
       {(note || key) && (
         <div className="line-bar">
           <span>{note}</span>
           {key && <span className="line-key">{key.map(([name, color]) => <span key={name}><i className="dot" style={{ background: color }} />{name}</span>)}</span>}
         </div>
       )}
-      <div className={`still-panels${two ? ' two' : ''}`} ref={box}>
-        {panels(each).map(({ title, plot }, i) => (
+      <div className={`still-panels${two ? ' two' : ''}`} ref={box} role="img"
+        aria-label={view === 'angle' ? `Shown as angles, where 90° is a cosine of 0. ${label}` : label}>
+        {panels(each, view).map(({ title, plot }, i) => (
           <div className="still-panel" key={i}>{title && <p>{title}</p>}{plot}</div>
         ))}
       </div>
