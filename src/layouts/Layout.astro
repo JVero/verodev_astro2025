@@ -5,11 +5,14 @@ import DotGridBackground from '../components/DotGridBackground.jsx';
 interface Props {
 	title?: string;
 	description?: string;
+	/** Path to a Markdown version of this page */
+	markdown?: string;
 }
 
 const {
 	title,
 	description = 'Joe Vero studies motor control and human movement at Rutgers, and explains the research here with interactive posts.',
+	markdown,
 } = Astro.props;
 
 const pageTitle = title ? `${title} · vero.dev` : 'vero.dev · Joe Vero';
@@ -35,6 +38,7 @@ const nav = [
 		<link rel="preconnect" href="https://fonts.googleapis.com" />
 		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 		<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Serif:ital,wght@0,400;0,500;1,400&family=Schibsted+Grotesk:wght@400;600&display=swap" rel="stylesheet" />
+		{markdown && <link rel="alternate" type="text/markdown" href={markdown} />}
 		<meta name="generator" content={Astro.generator} />
 		<title>{pageTitle}</title>
 		<script is:inline>

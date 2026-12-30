@@ -3,9 +3,11 @@ interface Props {
 	title: string;
 	date: Date;
 	slug: string;
+	/** Link to the post's Markdown version, if it has one */
+	markdown?: string;
 }
 
-const { title, date, slug } = Astro.props;
+const { title, date, slug, markdown } = Astro.props;
 const url = new URL(`/blog/${slug}`, Astro.site ?? 'https://vero.dev').href;
 const year = date.getUTCFullYear();
 const longDate = date.toLocaleDateString('en-US', { month: 'long', day: 'numeric', timeZone: 'UTC' });
@@ -28,6 +30,7 @@ const bibtex = `@misc{vero${year}${slug.replace(/[^a-z0-9]/gi, '')},
 	<div class="cite-actions">
 		<button type="button" class="btn btn-quiet" data-copy={apa}>Copy APA</button>
 		<button type="button" class="btn btn-quiet" data-copy={bibtex}>Copy BibTeX</button>
+		{markdown && <a class="btn btn-quiet" href={markdown}>Read as Markdown</a>}
 		<span class="cite-status" role="status"></span>
 	</div>
 </section>

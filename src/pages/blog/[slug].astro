@@ -5,6 +5,7 @@ import SidenoteToggle from '../../components/SidenoteToggle.astro';
 import SectionNav from '../../components/SectionNav.astro';
 import CiteThis from '../../components/CiteThis.astro';
 import { formatDate, isoDate } from '../../lib/dates';
+import { markdownVersions } from '../../lib/markdown-versions';
 import { readingTime } from '../../lib/reading-time';
 
 export async function getStaticPaths() {
@@ -21,10 +22,11 @@ const { post, prev, next } = Astro.props;
 const { Content, headings } = await render(post);
 const interactive = post.data.tags?.includes('interactive');
 const kicker = post.data.tags?.[0];
+const markdown = post.id in markdownVersions ? `/blog/${post.id}.md` : undefined;
 const minutes = readingTime(post.body ?? '');
 ---
 
-<Layout title={post.data.title} description={post.data.description}>
+<Layout title={post.data.title} description={post.data.description} markdown={markdown}>
   <main class="mx-auto max-w-[calc(49.75rem+3rem)] px-6 pt-12 pb-8 sm:pt-16">
     <article>
       <header class="post-header">
@@ -46,7 +48,7 @@ const minutes = readingTime(post.body ?? '');
         <Content />
       </div>
       <div class="post-body">
-        <CiteThis title={post.data.title} date={post.data.date} slug={post.id} />
+        <CiteThis title={post.data.title} date={post.data.date} slug={post.id} markdown={markdown} />
       </div>
       <SidenoteToggle />
       {post.data.sectionNav && <SectionNav headings={headings} />}
