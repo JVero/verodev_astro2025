@@ -4,6 +4,7 @@ description: "Once you know how the model is wrong, you can point it in generall
 date: 2026-12-29
 tags: ['interpretability', 'language-models', 'interactive']
 draft: true
+sectionNav: true
 ---
 
 {/* Generated from the ParallelForward draft by writeup/export_site.py. Edit the draft and rerun it. */}
@@ -44,7 +45,7 @@ Expression: {20} + {21}
 Result:
 ```
 
-Answers are generated using teacher forcing, for efficiency, but result in an equivalent evaluation of correctness. The orange dots below shows the pairs of values that result in an incorrect answer. It's worth saying that even a tiny Large Language Model is still quite accurate at two digit arithmetic. Overall Qwen gives 333 incorrect responses over all 8100, giving an accuracy of $\frac{8100-333}{8100} = 96\%$ .
+Answers are generated using teacher forcing, for efficiency, but result in an equivalent evaluation of correctness. The orange dots below shows the pairs of values that result in an incorrect answer. It's worth saying that even a tiny Large Language Model is still quite accurate at two digit arithmetic. Overall Qwen gives 333 incorrect responses over all 8100, giving an accuracy of $\frac{8100-333}{8100} = 96\%$.
 
 <PlotFigure n={1} size="wide">
 <StillFigure kind="map" label={"Two scatter plots of operand pairs (x, y) the model gets wrong. For sums below 100, errors cluster along diagonals of constant sum. For sums of 100 or more, errors are more scattered."} client:visible />
@@ -76,7 +77,7 @@ Qwen2.5-0.5B is a 24 layer model with a `hidden_size` of 896, which gives us 24 
 <StillFigure kind="probe" label={"Linear probe accuracy by layer. Rises from 0.6 (the majority-class baseline) at layer 0 to about 0.97 by layers 9 to 13 and above 0.999 from layer 16."} client:visible />
 </PlotFigure>
 
-Looking at six of the decision functions plotted as a function of the true sum, a few patterns emerge. First is that in early layers you can see that the decision function score encodes something more correlated with the magnitude rather than the "3-digitness" of the result. This is interesting! It suggests that, in earlier layers its base-ness isn't as linearly decodable, but is more faithfully represented on a gradient. The score clearly increases with the true sum value, but the relationship is monotonic, even though the output is a token decision, as is visualized in layer 23's step-like curve. To test whether the model actually uses this direction, I decided to see if steering the residual stream directly along this direction also changes the output. The score value is $\langle w, r \rangle + b$, where $w$ is the logistic regression coefficients, $r$ is the residual vector, and $b$ is the bias. The Cauchy-Schwarz Inequality tells us that $|\langle w, r\rangle| \leq \lVert w \rVert \, \lVert r \rVert$((3)), where they're only equal when r and w are parallel. Therefore, pushing the residual along the direction of w is how you'd most efficiently change the score, for a fixed steering magnitude.
+Looking at six of the decision functions plotted as a function of the true sum, a few patterns emerge. First is that in early layers you can see that the decision function score encodes something more correlated with the magnitude rather than the "3-digitness" of the result. This is interesting! It suggests that, in earlier layers its base-ness isn't as linearly decodable, but is more faithfully represented on a gradient. The score clearly increases with the true sum value, but the relationship is monotonic, even though the output is a token decision, as is visualized in layer 23's step-like curve. To test whether the model actually uses this direction, I decided to see if steering the residual stream directly along this direction also changes the output. The score value is $\langle w, r \rangle + b$, where $w$ is the logistic regression coefficients, $r$ is the residual vector, and $b$ is the bias. The Cauchy-Schwarz Inequality tells us that $|\langle w, r\rangle| \leq \lVert w \rVert \, \lVert r \rVert$((3)), where they're only equal when $r$ and $w$ are parallel. Therefore, pushing the residual along the direction of w is how you'd most efficiently change the score, for a fixed steering magnitude.
 
 <PlotFigure n={6} size="wide">
 <StillFigure kind="decisions" label={"Layer 2: probe score against true sum, a broad, noisy, roughly linear increase. Layer 10: probe score against true sum, a tight, nearly straight line crossing zero at 100. Layer 14: probe score against true sum, still close to a straight line crossing zero at 100. Layer 16: probe score against true sum, a gentle S shape that crosses zero at 100. Layer 20: probe score against true sum, close to a step at 100, with two noisy, roughly flat levels on either side. Layer 23: probe score against true sum, a sharp step at 100."} client:visible />
@@ -109,6 +110,8 @@ At the last token before the model's response ":", I steer the model from \[-1, 
 
 I took 200 correct examples in $[90, 109]$ and steered them along the logistic regression classifiers' directions to see how sensitive they are to the steering vector. To visualize the class-specific sensitivity to alpha, I split the data up into the columns of 2 and 3 digit numbers.
 
+## Early layers see a different thing than later layers
+
 The interesting finding was that at later layers, the accuracy was more directionally sensitive to alpha. Two-digit numbers were more resilient to negative steering, and three-digit numbers were more resilient to positive steering. In earlier layers, however, specifically the two-digit numbers were sensitive to random steering, and strangely, more resilient to the direct steering in the direction of the steering vector than layer 20, despite layer 16 being just as linearly decodable. This suggests that, while there's a legible linear component to the intent at layer 16, there may be at least one more additional component that the model also uses downstream, which the logistic regression probe did not catch. It may be linear or non-linear. This is consistent with figure 7's increasing slope as a function of layer depth.
 
 I think these steering vectors push the "hundred-ness" of the output, as you get to later layers, which aligns nicely with their origin. Reassuringly, less than 1% of trials changed the result of the ones digit, across the entire dataset. The table below reports the angles of the random steering vectors for both layers. Because the residual stream lives in $R^{896}$ , the majority of angles are expected to be near-orthogonal. The random vectors, as shown in figure 8, are measurably less successful in breaking correct responses, both in layer 16 and in layer 20. In layer 20, however, the difference in efficacy is sum-dependent. Random vectors, on average, are more effective at breaking two-digit sums at negative $\alpha$, and three-digit sums at positive $\alpha$, due to the previously stated resilience of the model to those steering directions. This shows that the steering is doing meaningful work, rather than just driving the activations off-distribution.
@@ -119,9 +122,9 @@ I think these steering vectors push the "hundred-ness" of the output, as you get
 | Std | 1.52° | 1.69° |
 | Range | \[88.50° to 92.54°\] | \[87.11° to 92.36°\] |
 
-## The probe breaks what works, but can it fix what is broken?
+## Can the probe fix mistakes?
 
-### TLDR: It can mostly impart the feature that it saw when classifying correct answers. Early on that's magnitude, later on that's "three digit-ness"
+**TLDR: It can mostly impart the feature that it saw when classifying correct answers. Early on that's magnitude, later on that's "three digit-ness"**
 
 To avoid that scary cluster of mistakes at high sums in Figure 3, I'm focusing on sums in $[90, 109]$. This leaves 104 of the 333 total mistakes, focusing on the effect we're interested in.
 
@@ -134,6 +137,8 @@ To avoid that scary cluster of mistakes at high sums in Figure 3, I'm focusing o
 <LineFigure id="fix_null_steering" label={"Wrong answers fixed at layers 16 and 20, steering vector against 8 random directions, split at 100. At layer 20 and alpha of +0.4, the steering vector fixes 95% of sums of 100 or more; random directions fix 0 to 61%."} client:visible />
 <span slot="caption">shows that layer 20's steering very cleanly fixes 3-digit numbers at positive alphas. Many of layer 16's random vectors helped the model roughly equivalently to $\hat{w}$</span>
 </PlotFigure>
+
+## From Intended Result to Real Behavior
 
 Looking at it from this framing, the story gets much messier. When looking at two digit sums , negative pushes help more in later layers, and three digit positive pushes help more, but the left panel leaves something to be desired. The early layer's effect looks more symmetric than the  story from the previous section. Perhaps this is not the best framing. Just because the true sum is &lt; 100, that doesn't mean it needs a push in a particular direction. What if I pushed it based on the type of mistake it made?
 
@@ -153,6 +158,8 @@ This framing considers the type of mistake rather than the class of solution. Th
 <FixWindows layer={16} client:visible />
 <span slot="caption">splits the alpha selection by the type of error. For purely carry issues (46+44 = 80, when it should be 90), small steering fixes the issue for the majority of the samples. However, dropping a tens digit (like 11 + 82 = 83), is fixed by a different range of $\alpha$, and fixing a majority of these types of mistakes (23 of 34), requires a push 8x larger than the step that fixes the simple carry errors.</span>
 </PlotFigure>
+
+## Tracing the What to the Why
 
 Just grouping by underestimating/overestimating isn't enough. Grouping by the type of the mistake also justifies an optimal value of alpha for layer 16, for each class of error. For carry mistakes, a push of $\alpha=0.1$ is sufficient to fix most of the mistakes. The bottom half, depicting mistakes that aren't simply carry errors, have a split in what the "best" $\alpha$ should be. The bottom half of figure 13's mistakes have a common root, though. All but one (73 + 25 → 32, which *might* be because 7 + 25 = 32, so that drops the ones digit) of the mistakes stem from a dropped tens digit in the first operand. For example, 12 + 92 = 94 drops the 1 from the tens digit of 12. This pattern exists in all of these, and I expect that steering fixes this purely by coincidence, as the probe would have no reason to encode "make sure you hold on to the tens digit of the first operand when the second operand is even (except for 71) and close to 100 (thanks Claude[†](#contributions))". Steering the pairs with a dropped tens digit, coincidentally, needs the same kind of intervention as a missed carry: make the sum (much) bigger. That class of errors does explain why underestimates are harder to correct than overestimates, though. That's something.
 

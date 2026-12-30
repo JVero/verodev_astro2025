@@ -1,0 +1,79 @@
+---
+// Dashes in the left margin, one per section, that open into a list of titles on hover or focus.
+// Turn it on for a post with `sectionNav: true`. Hidden where the margin is too narrow.
+interface Props {
+	headings: { depth: number; slug: string; text: string }[];
+}
+
+const sections = [{ slug: 'top', text: 'Top' }, ...Astro.props.headings.filter((h) => h.depth === 2)];
+---
+
+<nav class="section-nav" aria-label="Sections">
+	<ul>
+		{sections.map(({ slug, text }, i) => (
+			<li><a href={`#${slug}`} aria-current={i === 0 ? 'true' : undefined}><i aria-hidden="true" /><span>{text}</span></a></li>
+		))}
+	</ul>
+</nav>
+
+<script>
+	const links = [...document.querySelectorAll<HTMLAnchorElement>('.section-nav a')];
+	const headings = links.slice(1).map((a) => document.getElementById(decodeURIComponent(a.hash.slice(1))));
+
+	// The current section is the last one whose heading has reached the top third of the window
+	let queued = false;
+	const update = () => {
+		queued = false;
+		const atEnd = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2;
+		const passed = headings.filter((h) => h && h.getBoundingClientRect().top <= window.innerHeight / 3).length;
+		const current = atEnd ? links.length - 1 : passed;
+		links.forEach((a, i) => (i === current ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current')));
+	};
+	const queue = () => {
+		if (queued) return;
+		queued = true;
+		requestAnimationFrame(update);
+	};
+	if (links.length) {
+		addEventListener('scroll', queue, { passive: true });
+		addEventListener('resize', queue);
+		update();
+	}
+</script>
+
+<style>
+	.section-nav { display: none; }
+	@media (min-width: 60rem) {
+		.section-nav {
+			display: block;
+			position: fixed;
+			left: 0.5rem;
+			top: 50%;
+			transform: translateY(-50%);
+			z-index: 30;
+			padding: 0.5rem;
+			border: 1px solid transparent;
+			border-radius: 12px;
+			font-family: var(--sans);
+			font-size: 0.8125rem;
+			line-height: 1.35;
+		}
+		.section-nav:is(:hover, :focus-within) {
+			background: var(--card);
+			border-color: var(--rule-med);
+			box-shadow: 0 6px 20px -6px var(--shadow);
+		}
+	}
+	ul { list-style: none; margin: 0; padding: 0; }
+	a { display: flex; align-items: center; min-height: 1.5rem; padding: 0.15rem 0.25rem; color: var(--ink-mid); text-decoration: none; }
+	i { flex: none; width: 1.5rem; }
+	i::before { content: ''; display: block; width: 0.8rem; height: 2px; border-radius: 1px; background: var(--ink-muted); opacity: 0.55; transition: width 0.15s ease; }
+	/* Clipped rather than removed, so screen readers and keyboards still get the titles */
+	span { max-width: 0; max-height: 1.35em; overflow: hidden; white-space: nowrap; }
+	.section-nav:is(:hover, :focus-within) span { max-width: 17rem; max-height: none; padding: 0 0.5rem 0 0.35rem; white-space: normal; }
+	a:hover, a[aria-current] { color: var(--rust); }
+	a:hover i::before { background: var(--rust); opacity: 1; }
+	a[aria-current] i::before { width: 1.25rem; background: var(--rust); opacity: 1; }
+	@media (prefers-reduced-motion: reduce) { i::before { transition: none; } }
+	@media print { .section-nav { display: none; } }
+</style>

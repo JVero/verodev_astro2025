@@ -2,6 +2,7 @@
 import { getCollection, render } from 'astro:content';
 import Layout from '../../layouts/Layout.astro';
 import SidenoteToggle from '../../components/SidenoteToggle.astro';
+import SectionNav from '../../components/SectionNav.astro';
 import CiteThis from '../../components/CiteThis.astro';
 import { formatDate, isoDate } from '../../lib/dates';
 import { readingTime } from '../../lib/reading-time';
@@ -17,7 +18,7 @@ export async function getStaticPaths() {
 }
 
 const { post, prev, next } = Astro.props;
-const { Content } = await render(post);
+const { Content, headings } = await render(post);
 const interactive = post.data.tags?.includes('interactive');
 const kicker = post.data.tags?.[0];
 const minutes = readingTime(post.body ?? '');
@@ -48,6 +49,7 @@ const minutes = readingTime(post.body ?? '');
         <CiteThis title={post.data.title} date={post.data.date} slug={post.id} />
       </div>
       <SidenoteToggle />
+      {post.data.sectionNav && <SectionNav headings={headings} />}
     </article>
 
     {(prev || next) && (
