@@ -3,7 +3,7 @@ title: "Can we use correct answers to fix incorrect answers?"
 description: "Once you know how the model is wrong, you can point it in generally the right direction."
 date: 2026-12-29
 tags: ['interpretability', 'language-models', 'interactive']
-draft: true
+draft: false
 sectionNav: true
 ---
 
@@ -14,6 +14,8 @@ import 'katex/dist/katex.min.css';
 import FixWindows from '../../components/FixWindows.jsx';
 import LineFigure from '../../components/LineFigure.jsx';
 import StillFigure from '../../components/StillFigure.jsx';
+
+## Introduction
 
 Large Language Models are oftentimes wrong, and we want them to be right. To figure out how to make them right, we must first understand why they're wrong, and how they're wrong, which turn out to be separate questions. To start, it would be nice to use something that can be verifiably right. Addition is a simple, well-defined problem that small models occasionally struggle with. For the purpose of this post we will focus on the addition of two, two digit numbers. As you'll see below, once you know how the model is wrong, you can point it in generally the right direction. Interestingly, what the direction means on layer 16 is different than what the direction means on layer 20.
 
@@ -46,6 +48,8 @@ Result:
 ```
 
 Answers are generated using teacher forcing, for efficiency, but result in an equivalent evaluation of correctness. The orange dots below shows the pairs of values that result in an incorrect answer. It's worth saying that even a tiny Large Language Model is still quite accurate at two digit arithmetic. Overall Qwen gives 333 incorrect responses over all 8100, giving an accuracy of $\frac{8100-333}{8100} = 96\%$.
+
+## What goes wrong?
 
 <PlotFigure n={1} size="wide">
 <StillFigure kind="map" label={"Two scatter plots of operand pairs (x, y) the model gets wrong. For sums below 100, errors cluster along diagonals of constant sum. For sums of 100 or more, errors are more scattered."} client:visible />
@@ -138,7 +142,7 @@ To avoid that scary cluster of mistakes at high sums in Figure 3, I'm focusing o
 <span slot="caption">shows that layer 20's steering very cleanly fixes 3-digit numbers at positive alphas. Many of layer 16's random vectors helped the model roughly equivalently to $\hat{w}$</span>
 </PlotFigure>
 
-## From Intended Result to Real Behavior
+## From intended result to real behavior
 
 Looking at it from this framing, the story gets much messier. When looking at two digit sums , negative pushes help more in later layers, and three digit positive pushes help more, but the left panel leaves something to be desired. The early layer's effect looks more symmetric than the  story from the previous section. Perhaps this is not the best framing. Just because the true sum is &lt; 100, that doesn't mean it needs a push in a particular direction. What if I pushed it based on the type of mistake it made?
 
@@ -186,7 +190,7 @@ Nope! A small push of alpha fixes many of the sums, but there are some that are 
 | 22 + 82 | 104 | ⚠️84 → 94 (0.45) → 104 (1.0) | ✅84 → 104 (0.15) |
 | 11 + 90 | 101 | ❌91 →Never reaches 101 | ✅91 → 101 (0.05) |
 
-## Caveats, Criticisms, and Conclusions
+## Caveats, criticisms, and conclusions
 
 Obviously, I didn't solve addition here. Optimal $\alpha$s are chosen after-the-fact, it only fixes a specific class of error, and it requires knowing the answer, defeating the purpose of needing Qwen2.5-0.5B to do two digit arithmetic in the first place. The goal wasn't to solve anything, but to better understand the system, and I think I do. I have a better grasp on the internal representation of these concepts, and how steering them at different layers changes the level of abstraction you're nudging, which is really cool! I didn't think to consider the model has an internal representation of digits like that.
 
