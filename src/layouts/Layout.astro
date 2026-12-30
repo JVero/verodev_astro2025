@@ -1,5 +1,17 @@
 ---
+// Fonts are served from this site, so visitors' IP addresses don't go to Google
+import '@fontsource/ibm-plex-mono/400.css';
+import '@fontsource/ibm-plex-mono/500.css';
+import '@fontsource/ibm-plex-sans/400.css';
+import '@fontsource/ibm-plex-sans/500.css';
+import '@fontsource/ibm-plex-sans/600.css';
+import '@fontsource/ibm-plex-serif/400.css';
+import '@fontsource/ibm-plex-serif/400-italic.css';
+import '@fontsource/ibm-plex-serif/500.css';
+import '@fontsource/schibsted-grotesk/400.css';
+import '@fontsource/schibsted-grotesk/600.css';
 import '../styles/global.css';
+import Analytics from '@vercel/analytics/astro';
 import DotGridBackground from '../components/DotGridBackground.jsx';
 
 interface Props {
@@ -25,6 +37,8 @@ const pageTitle = title ? `${title} · vero.dev` : 'vero.dev · Joe Vero';
 const path = Astro.url.pathname.replace(/\/$/, '') || '/';
 // The live site redirects vero.dev to www, and some link-preview bots don't follow redirects
 const liveUrl = (p: string) => new URL(p, 'https://www.vero.dev').href;
+// Vercel sets VERCEL while it builds; anywhere else there is no analytics script to load
+const countViews = import.meta.env.PROD && Boolean(process.env.VERCEL);
 const nav = [
 	{ href: '/', label: 'Home', match: (p: string) => p === '/', wideOnly: true },
 	{ href: '/blog', label: 'Blog', match: (p: string) => p.startsWith('/blog') },
@@ -43,9 +57,6 @@ const nav = [
 		<meta name="apple-mobile-web-app-capable" content="yes" />
 		<meta name="apple-mobile-web-app-status-bar-style" content="default" />
 		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-		<link rel="preconnect" href="https://fonts.googleapis.com" />
-		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-		<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Serif:ital,wght@0,400;0,500;1,400&family=Schibsted+Grotesk:wght@400;600&display=swap" rel="stylesheet" />
 		{markdown && <link rel="alternate" type="text/markdown" href={markdown} />}
 		<meta property="og:site_name" content="vero.dev" />
 		<meta property="og:type" content={published ? 'article' : 'website'} />
@@ -71,6 +82,7 @@ const nav = [
 				if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme;
 			} catch {}
 		</script>
+		{countViews && <Analytics />}
 	</head>
 	<body class="relative">
 		<DotGridBackground client:load />
@@ -104,7 +116,10 @@ const nav = [
 
 			<footer class="border-t border-vero-border mt-16">
 				<div class="max-w-[calc(49.75rem+3rem)] mx-auto px-6 py-8 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between text-sm text-vero-text-muted">
-					<p>&copy; {new Date().getFullYear()} Joe Vero</p>
+					<div>
+						<p>&copy; {new Date().getFullYear()} Joe Vero</p>
+						<p class="mt-1">I count page views with Vercel Web Analytics, without cookies.</p>
+					</div>
 					<div class="flex gap-6">
 						<a href="mailto:joe@vero.dev" class="hover:text-vero-accent transition-colors">joe@vero.dev</a>
 						<a href="/resume" class="hover:text-vero-accent transition-colors">Resume</a>
