@@ -9,6 +9,8 @@ const blog = defineCollection({
     date: z.coerce.date(),
     tags: z.array(z.string()).optional(),
     draft: z.boolean().optional().default(false),
+    /** Link preview picture under public/, 1200 x 630, with its description */
+    preview: z.object({ image: z.string(), alt: z.string() }).optional(),
     sectionNav: z.boolean().optional().default(false),
   }),
 });

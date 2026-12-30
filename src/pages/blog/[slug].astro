@@ -26,7 +26,7 @@ const markdown = post.id in markdownVersions ? `/blog/${post.id}.md` : undefined
 const minutes = readingTime(post.body ?? '');
 ---
 
-<Layout title={post.data.title} description={post.data.description} markdown={markdown}>
+<Layout title={post.data.title} description={post.data.description} markdown={markdown} preview={post.data.preview} published={post.data.date}>
   <main class="mx-auto max-w-[calc(49.75rem+3rem)] px-6 pt-12 pb-8 sm:pt-16">
     <article>
       <header class="post-header">

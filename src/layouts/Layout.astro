@@ -7,16 +7,24 @@ interface Props {
 	description?: string;
 	/** Path to a Markdown version of this page */
 	markdown?: string;
+	/** Picture for link previews; pages without one get a text-only card */
+	preview?: { image: string; alt: string };
+	/** Set on posts */
+	published?: Date;
 }
 
 const {
 	title,
 	description = 'Joe Vero studies motor control and human movement at Rutgers, and explains the research here with interactive posts.',
 	markdown,
+	preview,
+	published,
 } = Astro.props;
 
 const pageTitle = title ? `${title} · vero.dev` : 'vero.dev · Joe Vero';
 const path = Astro.url.pathname.replace(/\/$/, '') || '/';
+// The live site redirects vero.dev to www, and some link-preview bots don't follow redirects
+const liveUrl = (p: string) => new URL(p, 'https://www.vero.dev').href;
 const nav = [
 	{ href: '/', label: 'Home', match: (p: string) => p === '/', wideOnly: true },
 	{ href: '/blog', label: 'Blog', match: (p: string) => p.startsWith('/blog') },
@@ -39,6 +47,21 @@ const nav = [
 		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 		<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Serif:ital,wght@0,400;0,500;1,400&family=Schibsted+Grotesk:wght@400;600&display=swap" rel="stylesheet" />
 		{markdown && <link rel="alternate" type="text/markdown" href={markdown} />}
+		<meta property="og:site_name" content="vero.dev" />
+		<meta property="og:type" content={published ? 'article' : 'website'} />
+		<meta property="og:title" content={title ?? pageTitle} />
+		<meta property="og:description" content={description} />
+		<meta property="og:url" content={liveUrl(path)} />
+		{published && <meta property="article:published_time" content={published.toISOString()} />}
+		<meta name="twitter:card" content={preview ? 'summary_large_image' : 'summary'} />
+		{preview && (
+			<>
+				<meta property="og:image" content={liveUrl(preview.image)} />
+				<meta property="og:image:width" content="1200" />
+				<meta property="og:image:height" content="630" />
+				<meta property="og:image:alt" content={preview.alt} />
+			</>
+		)}
 		<meta name="generator" content={Astro.generator} />
 		<title>{pageTitle}</title>
 		<script is:inline>

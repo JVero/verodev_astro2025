@@ -1,0 +1,31 @@
+<!doctype html>
+<!-- Link preview picture for the addition-steering post, 1200 x 630, drawn from the post's data:
+     the right answers in three layers of Figure 6, where the probe's score goes from a line to an S to a step. To redraw public/og/addition-steering.png:
+     "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless=new --hide-scrollbars --window-size=1200,630 \
+       --allow-file-access-from-files --virtual-time-budget=5000 --screenshot=public/og/addition-steering.png "file://$PWD/scripts/og/addition-steering.html" -->
+<meta charset="utf-8" />
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@600&display=swap" rel="stylesheet" />
+<style>
+  * { margin: 0; }
+  body { width: 1200px; height: 630px; background: #F0EDE8; overflow: hidden; }
+  text { font: 600 40px 'IBM Plex Sans'; fill: #1A1816; }
+</style>
+<svg width="1200" height="630"></svg>
+<script type="module">
+  const { decisions } = await (await fetch('../../src/data/addition-steering-stills.json')).json();
+  await document.fonts.load("600 40px 'IBM Plex Sans'");
+  const LAYERS = [10, 16, 23];
+  const width = 1200 / LAYERS.length;
+  let out = '';
+  LAYERS.forEach((layer, i) => {
+    const { right: [sums, scores] } = decisions.find((d) => d.layer === layer);
+    const x = (sum) => i * width + 24 + ((sum - 20) / 178) * (width - 48);
+    const y = (score) => 285 - score * 92;
+    const dots = sums.map((s, k) => `M${x(s).toFixed(1)} ${y(scores[k]).toFixed(1)}h0`).join('');
+    if (i) out += `<line x1="${i * width}" x2="${i * width}" y1="0" y2="630" stroke="#DDD9D2" stroke-width="2"/>`;
+    out += `<line x1="${x(100)}" x2="${x(100)}" y1="0" y2="540" stroke="#6F6A63" stroke-width="2" stroke-dasharray="6 8"/>`;
+    out += `<path d="${dots}" stroke="#3070B3" stroke-width="9" stroke-linecap="round"/>`;
+    out += `<text x="${(i + 0.5) * width}" y="592" text-anchor="middle">Layer ${layer}</text>`;
+  });
+  document.querySelector('svg').innerHTML = out;
+</script>
