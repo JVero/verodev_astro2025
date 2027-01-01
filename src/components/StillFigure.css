@@ -1,6 +1,6 @@
 /* Still charts for the addition-steering post; type and panels come from LineFigure.css */
 .still-panels { display: grid; align-items: end; gap: 1.25rem 1rem; }
-.still-views { margin-bottom: 0.75rem; }
+.still-views { margin-top: 0.75rem; }
 .still-panels.two { grid-template-columns: 1fr 1fr; }
 .still-panel { min-width: 0; }
 .still-panel p { margin: 0 0 0.35rem; line-height: 1.35; font-weight: 600; color: var(--ink); }

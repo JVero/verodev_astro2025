@@ -19,7 +19,6 @@
   --rust-wash: #F4E9E4;
   --on-rust: #FFFFFF;
   --dot: #D8D3CB;
-  --dot-near: #C49684;
   --shadow: rgba(90, 75, 60, 0.12);
   --serif: "IBM Plex Serif", ui-serif, Georgia, serif;
   --sans: "IBM Plex Sans", -apple-system, system-ui, sans-serif;
@@ -45,7 +44,6 @@
     --rust-wash: #3A2621;
     --on-rust: #1B1916;
     --dot: #3A3631;
-    --dot-near: #8E5A4B;
     --shadow: rgba(0, 0, 0, 0.35);
   }
 }
@@ -65,7 +63,6 @@
   --rust-wash: #3A2621;
   --on-rust: #1B1916;
   --dot: #3A3631;
-  --dot-near: #8E5A4B;
   --shadow: rgba(0, 0, 0, 0.35);
 }
 :root[data-theme="light"] {
@@ -84,6 +81,17 @@ html {
 
 button, a, select, input, [onClick] {
   touch-action: manipulation;
+}
+
+/* Dot grid behind every page. Fixed, so scrolling doesn't repaint it. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: radial-gradient(circle, var(--dot) 1.15px, transparent 1.65px) 0 0 / 16px 16px;
+  opacity: 0.55;
 }
 
 ::selection {

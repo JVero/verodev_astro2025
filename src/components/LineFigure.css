@@ -10,6 +10,8 @@
 .line-panel { position: relative; min-width: 0; }
 .line-panel p { margin: 0 0 0.25rem; padding-left: 34px; line-height: 1.35; }
 .line-panel p b { display: block; font-weight: 600; color: var(--ink); }
+.line-hint { margin: 0.5rem 0 0; color: var(--ink-muted); }
+@media (hover: none) { .line-keys { display: none; } }
 .line-panel svg { display: block; width: 100%; touch-action: pan-y; }
 .line-panel text { fill: var(--ink-muted); font-size: 12px; font-variant-numeric: tabular-nums; }
 .line-panel path { fill: none; stroke-linejoin: round; transition: opacity 0.12s ease; }

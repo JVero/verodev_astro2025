@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import data from '../data/addition-steering.json';
 import './steering-colors.css';
 import './FixWindows.css';
@@ -96,6 +96,7 @@ function Graph({ k, top, width, cell, layer, compare, hover }) {
 
 export default function FixWindows({ layer, compare }) {
   const plot = useRef(null);
+  const pressed = useRef(null); // { k, top }: the row just pressed, and where it was on screen
   const [width, setWidth] = useState(748);
   const [open, setOpen] = useState(FIRST_OPEN);
   const [cursor, setCursor] = useState(null); // { k, j }
@@ -124,7 +125,18 @@ export default function FixWindows({ layer, compare }) {
     const j = clamp(Math.floor((e.clientX - box.left - LEFT) / cell), 0, N - 1);
     setCursor(k === undefined ? null : { k, j });
   };
-  const toggle = (k) => setOpen(open === k ? null : k);
+  const rowTop = (k) => plot.current.getBoundingClientRect().top + rows.find((r) => r.k === k).y;
+  const toggle = (k) => {
+    pressed.current = { k, top: rowTop(k) };
+    setOpen(open === k ? null : k);
+  };
+  // Closing a graph higher up pulls the pressed row up with it. Scroll by the same amount, so it stays put.
+  useLayoutEffect(() => {
+    if (!pressed.current) return;
+    const { k, top } = pressed.current;
+    pressed.current = null;
+    window.scrollBy({ top: rowTop(k) - top, behavior: 'instant' });
+  }, [open]);
   const onKeyDown = (e) => {
     if (e.key === 'Escape') return setCursor(null);
     if (e.key === 'Enter' && cursor) {

@@ -194,7 +194,6 @@ export default function StillFigure({ kind, label }) {
   const each = two ? (width - (width < 520 ? 8 : 16)) / 2 : width;
   return (
     <div className="line-figure still not-prose">
-      {views && <div className="still-views"><Segmented label="Show as" options={views} value={view} onChange={setView} /></div>}
       {(note || key) && (
         <div className="line-bar">
           <span>{note}</span>
@@ -207,6 +206,8 @@ export default function StillFigure({ kind, label }) {
           <div className="still-panel" key={i}>{title && <p>{title}</p>}{plot}</div>
         ))}
       </div>
+      {/* Below the chart, so a hand on the toggle doesn't cover it */}
+      {views && <div className="still-views"><Segmented label="Show as" options={views} value={view} onChange={setView} /></div>}
     </div>
   );
 }

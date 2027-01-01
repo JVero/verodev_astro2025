@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 import figures from '../data/addition-steering-lines.json';
 import './steering-colors.css';
 import './LineFigure.css';
@@ -13,14 +13,33 @@ const layerColor = (l) => `color-mix(in oklab, var(--ramp-late) ${Math.round(((l
 const nearest = (values, v) => values.reduce((best, x, i) => (Math.abs(x - v) < Math.abs(values[best] - v) ? i : best), 0);
 const valueAt = (line, a) => line.y[nearest(line.x, a)];
 const signed = (a) => (a < 0 ? `−${-a}` : `${a}`);
+const isByLayer = (panel) => panel.lines[0].layer !== undefined;
+const gridOf = (panel) => panel.lines[panel.lines.length - 1].x; // the finest steps of α in the panel
+
+// What a panel shows at the cursor: its main line, that line's value, and the spread of the random directions
+function readPanel(panel, { a, layer }) {
+  const line = panel.lines.find((l) => (isByLayer(panel) ? l.layer === layer : l.w));
+  const random = panel.lines.filter((l) => l.random).map((l) => Math.round(valueAt(l, a)));
+  const [low, high] = [Math.min(...random), Math.max(...random)];
+  return { line, value: valueAt(line, a), random: random.length ? `${low === high ? '' : `${low} to `}${high}%` : null };
+}
+
+// The same reading as a sentence, for screen readers
+const describe = (panels, cursor) => [
+  `α = ${signed(cursor.a)}${cursor.layer === null ? '' : `, layer ${cursor.layer}`}`,
+  ...panels.map((panel) => {
+    const { value, random } = readPanel(panel, cursor);
+    return `${panel.row ? `${panel.row}, ` : ''}${panel.title}: ${Math.round(value)}%${random ? `, random directions ${random}` : ''}`;
+  }),
+].join('. ');
 
 function Panel({ panel, width, height, cursor, setCursor, focus }) {
   const w = width - LEFT - 6;
   const h = height - TOP - 22;
   const x = (a) => LEFT + ((a + 1) / 2) * w;
   const y = (v) => TOP + (1 - v / 100) * h;
-  const byLayer = panel.lines[0].layer !== undefined;
-  const grid = panel.lines[panel.lines.length - 1].x;
+  const byLayer = isByLayer(panel);
+  const grid = gridOf(panel);
   const active = cursor !== null;
 
   const point = (e) => {
@@ -30,15 +49,13 @@ function Panel({ panel, width, height, cursor, setCursor, focus }) {
     const layer = byLayer ? panel.lines[nearest(panel.lines.map((l) => valueAt(l, a)), v)].layer : null;
     setCursor({ a, layer });
   };
-  const line = active && (byLayer ? panel.lines.find((l) => l.layer === cursor.layer) : panel.lines.find((l) => l.w));
-  const random = active && !byLayer ? panel.lines.filter((l) => l.random).map((l) => valueAt(l, cursor.a)) : [];
-  const value = line && valueAt(line, cursor.a);
+  const { line, value, random } = active ? readPanel(panel, cursor) : {};
   const flip = active && x(cursor.a) + 50 > width; // no room for the label on the right
 
   return (
     <div className="line-panel">
       <p>{panel.row && <b>{panel.row}</b>}{panel.row
-        ? (random.length > 0 ? `Random: ${Math.round(Math.min(...random))} to ${Math.round(Math.max(...random))}%` : panel.title)
+        ? (random ? `Random: ${random}` : panel.title)
         : <b>{panel.title}</b>}</p>
       <svg height={height} aria-hidden="true" onPointerMove={point} onPointerDown={point}
           onPointerLeave={(e) => { if (e.pointerType === 'mouse') setCursor(null); }}>
@@ -75,6 +92,7 @@ function Panel({ panel, width, height, cursor, setCursor, focus }) {
 export default function LineFigure({ id, label }) {
   const { y, panels } = figures[id];
   const box = useRef(null);
+  const hint = useId();
   const [width, setWidth] = useState(796);
   const [cursor, setCursor] = useState(null); // { a, layer }, shared by all panels
   const [picked, setPicked] = useState(null); // layer hovered in the key
@@ -88,10 +106,32 @@ export default function LineFigure({ id, label }) {
   const small = width < 520;
   const panelWidth = (width - (small ? 8 : 16)) / 2;
   const height = small ? 150 : panels.length > 2 ? 190 : 250;
-  const byLayer = panels[0].lines[0].layer !== undefined;
+  const byLayer = isByLayer(panels[0]);
+  const grid = gridOf(panels[0]);
+  const start = { a: 0, layer: byLayer ? LAYERS[0] : null }; // where the keyboard begins
+  const at = cursor ?? start;
+
+  // Left and right change α; up and down change the layer, where there is one
+  const onKeyDown = (e) => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.key === 'Escape') {
+      setCursor(null);
+      return;
+    }
+    const i = nearest(grid, at.a);
+    const a = { ArrowLeft: grid[i - 1], ArrowRight: grid[i + 1], Home: grid[0], End: grid[grid.length - 1] };
+    const layer = byLayer ? { ArrowUp: at.layer + 1, ArrowDown: at.layer - 1 } : {};
+    if (!(e.key in a) && !(e.key in layer)) return;
+    e.preventDefault();
+    setCursor({
+      a: a[e.key] ?? at.a,
+      layer: LAYERS.includes(layer[e.key]) ? layer[e.key] : at.layer,
+    });
+  };
 
   return (
-    <div className="line-figure not-prose" role="img" aria-label={label}>
+    <div className="line-figure not-prose">
+      <p className="sr-only">{label}</p>
       <div className="line-bar">
         <span>{cursor ? <>At α = {signed(cursor.a)}{byLayer && `, layer ${cursor.layer}`}</> : `${y} (%) against push strength α`}</span>
         {byLayer ? (
@@ -109,13 +149,21 @@ export default function LineFigure({ id, label }) {
           </span>
         )}
       </div>
-      <div className="line-panels" ref={box}>
+      {/* Pressing with a mouse or finger doesn't take focus, so the arrow keys still scroll the page afterwards */}
+      <div className="line-panels" ref={box} tabIndex={0} role="slider" aria-label={`${y}, by push strength α`}
+        aria-describedby={hint} aria-valuemin={grid[0]} aria-valuemax={grid[grid.length - 1]} aria-valuenow={at.a}
+        aria-valuetext={describe(panels, at)} onMouseDown={(e) => e.preventDefault()}
+        onFocus={() => setCursor((c) => c ?? start)} onBlur={() => setCursor(null)} onKeyDown={onKeyDown}>
         {panels.map((panel, i) => (
           <Panel key={i} panel={panel} width={panelWidth} height={height}
             cursor={cursor} setCursor={setCursor}
             focus={picked ?? cursor?.layer ?? null} />
         ))}
       </div>
+      <p className="line-hint" id={hint}>
+        Hover or tap to read values.
+        <span className="line-keys"> Arrow keys work too{byLayer && ': ← → for α, ↑ ↓ for the layer'}.</span>
+      </p>
     </div>
   );
 }

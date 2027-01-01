@@ -12,7 +12,6 @@ import '@fontsource/schibsted-grotesk/400.css';
 import '@fontsource/schibsted-grotesk/600.css';
 import '../styles/global.css';
 import Analytics from '@vercel/analytics/astro';
-import DotGridBackground from '../components/DotGridBackground.jsx';
 
 interface Props {
 	title?: string;
@@ -85,8 +84,6 @@ const nav = [
 		{countViews && <Analytics />}
 	</head>
 	<body class="relative">
-		<DotGridBackground client:load />
-
 		<div class="relative z-10 flex min-h-screen flex-col">
 			<header class="sticky top-0 z-40 border-b border-vero-border bg-vero-bg/85 backdrop-blur-md">
 				<nav class="max-w-[calc(49.75rem+3rem)] mx-auto px-6 h-16 flex items-center justify-between" aria-label="Main">
