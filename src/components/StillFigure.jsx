@@ -121,8 +121,8 @@ function Decisions({ points, width, height }) {
     <svg height={height + 32} aria-hidden="true">
       <Axes x={x} y={y} xs={width < 250 ? [50, 100, 150] : [50, 100, 150, 200]} ys={[-2, 0, 2]} w={w} h={height} />
       <line x1={x(100)} x2={x(100)} y1={8} y2={8 + height} stroke="var(--ink-muted)" strokeDasharray="4 4" />
-      <path d={dots(points.right)} stroke="var(--right)" strokeWidth={size} strokeLinecap="round" opacity={0.65} />
-      <path d={dots(points.wrong)} stroke="var(--high)" strokeWidth={size} strokeLinecap="round" opacity={0.85} />
+      <path d={dots(points.right)} stroke="var(--right)" strokeWidth={size} strokeLinecap="round" style={{ opacity: 'var(--right-dots)' }} />
+      <path d={dots(points.wrong)} stroke="var(--high)" strokeWidth={size} strokeLinecap="round" />
     </svg>
   );
 }

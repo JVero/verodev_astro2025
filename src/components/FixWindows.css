@@ -1,9 +1,10 @@
 /* Row figures for the addition-steering post: too low, right, too high */
-.fix-windows { font-family: var(--sans); font-size: 0.8125rem; line-height: 1.5; color: var(--ink-mid); }
+.fix-windows { --stripe: color-mix(in oklab, var(--high) 60%, var(--paper)); font-family: var(--sans); font-size: 0.8125rem; line-height: 1.5; color: var(--ink-mid); }
 .fix-bar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.25rem 1.5rem; margin-bottom: 0.75rem; }
 .fix-key { display: flex; gap: 1rem; }
 .fix-key span { display: inline-flex; align-items: center; gap: 0.4rem; }
 .fix-key i { width: 0.8rem; height: 0.8rem; border-radius: 3px; }
+.fix-key i.striped { background-image: repeating-linear-gradient(135deg, var(--stripe) 0 1.5px, transparent 1.5px 6px); }
 .fix-plot { position: relative; }
 .fix-plot svg { display: block; width: 100%; cursor: pointer; touch-action: pan-y; }
 .fix-plot svg:focus:not(:focus-visible) { outline: none; }

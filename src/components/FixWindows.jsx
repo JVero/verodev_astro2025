@@ -1,4 +1,4 @@
-import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import data from '../data/addition-steering.json';
 import './steering-colors.css';
 import './FixWindows.css';
@@ -15,6 +15,7 @@ const GROUPS = [
 ];
 const FIRST_OPEN = pairs.findIndex(([x, y]) => x === 46 && y === 44);
 const COLORS = ['var(--low)', 'var(--right)', 'var(--high)'];
+const TOO_HIGH = 2; // striped as well as colored
 const LEFT = 66;
 const GRAPH = 196;
 const N = alphas.length;
@@ -84,7 +85,9 @@ function Graph({ k, top, width, cell, layer, compare, hover }) {
         <g key={s.from}>
           <line x1={x(s.from)} x2={x(s.to + 1)} y1={y(s.value)} y2={y(s.value)} strokeWidth={3.5} strokeLinecap="round"
             stroke={['var(--ink-muted)', 'var(--right)', 'var(--high)'][state(s.value, k)]} />
-          <text className="fix-on" x={x(s.from) + 4} y={y(s.value) - 7}>{s.value}</text>
+          {/* Above its step, or below where the dotted line would run through it */}
+          <text className="fix-on" x={x(s.from) + 4}
+            y={y(s.value) + (s.value < right && y(s.value) - y(right) < 22 ? 16 : -7)}>{s.value}</text>
         </g>
       ))}
       {hover !== null && (
@@ -96,6 +99,7 @@ function Graph({ k, top, width, cell, layer, compare, hover }) {
 
 export default function FixWindows({ layer, compare }) {
   const plot = useRef(null);
+  const stripes = useId();
   const pressed = useRef(null); // { k, top }: the row just pressed, and where it was on screen
   const [width, setWidth] = useState(748);
   const [open, setOpen] = useState(FIRST_OPEN);
@@ -164,7 +168,7 @@ export default function FixWindows({ layer, compare }) {
         <span>Hover to see what the model says. Click a row to graph it.</span>
         <span className="fix-key">
           {['Too low', 'Right', 'Too high'].map((name, i) => (
-            <span key={name}><i style={{ background: COLORS[i] }} />{name}</span>
+            <span key={name}><i className={i === TOO_HIGH ? 'striped' : undefined} style={{ backgroundColor: COLORS[i] }} />{name}</span>
           ))}
         </span>
       </div>
@@ -173,6 +177,12 @@ export default function FixWindows({ layer, compare }) {
           aria-label={`Layer ${layer}: whether each of ${pairs.length} sums is too low, right or too high as the push gets stronger. Use the arrow keys to move between cells and Enter to graph a row, or open the table below.`}
           onPointerMove={point} onPointerDown={point} onClick={(e) => { const hit = rowAt(e); if (hit) toggle(hit.k); }}
           onPointerLeave={(e) => { if (e.pointerType === 'mouse') setCursor(null); }} onBlur={() => setCursor(null)} onKeyDown={onKeyDown}>
+          <defs>
+            <pattern id={stripes} width={6} height={6} patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+              <rect width={6} height={6} fill={COLORS[TOO_HIGH]} />
+              <rect width={1.5} height={6} fill="var(--stripe)" />
+            </pattern>
+          </defs>
           {heads.map((h) => (
             <g key={h.name}>
               <text className="fix-head" x={width < 520 ? 0 : LEFT} y={h.y}>{h.name}</text>
@@ -189,7 +199,8 @@ export default function FixWindows({ layer, compare }) {
                 {pairs[k].join(' + ')}
               </text>
               {runs(own[k].map((v) => state(v, k))).map((s) => (
-                <rect key={s.from} x={LEFT + s.from * cell} y={y} width={(s.to - s.from + 1) * cell} height={rowHeight - 1.5} fill={COLORS[s.value]} />
+                <rect key={s.from} x={LEFT + s.from * cell} y={y} width={(s.to - s.from + 1) * cell} height={rowHeight - 1.5}
+                  fill={s.value === TOO_HIGH ? `url(#${stripes})` : COLORS[s.value]} />
               ))}
             </g>
           ))}

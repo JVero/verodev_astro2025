@@ -1,6 +1,8 @@
-/* Colors for the addition-steering figures. --right: right answers and the steering vector. --high: mistakes, and answers too high. */
-:root { --low: #D3CCC1; --right: #3070B3; --high: #C0664C; --sweet: #DCE6EF; --on-right: #FFFFFF; --ramp-early: #92B7DC; --ramp-late: #12375E; --backdrop: #BDB5A9; }
+/* Colors for the addition-steering figures. --right: right answers and the steering vector. --high: mistakes, and answers too high.
+   --low, --right and --high also differ in brightness, by about 2:1 or more, so they can be told apart without color.
+   --right-dots: opacity of the right answers in Figure 6, where fading them must widen that gap, not close it. */
+:root { --low: #D3CCC1; --right: #1E528C; --high: #C76D52; --sweet: #DCE6EF; --on-right: #FFFFFF; --right-dots: 1; --ramp-early: #92B7DC; --ramp-late: #12375E; --backdrop: #BDB5A9; }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) { --low: #4F4942; --right: #5592D0; --high: #D0745A; --sweet: #2E3A47; --on-right: #1B1916; --ramp-early: #36536F; --ramp-late: #C3DFF8; --backdrop: #5D564E; }
+  :root:not([data-theme="light"]) { --low: #4F4942; --right: #5592D0; --high: #F4BEA9; --sweet: #2E3A47; --on-right: #1B1916; --right-dots: 0.65; --ramp-early: #36536F; --ramp-late: #C3DFF8; --backdrop: #5D564E; }
 }
-:root[data-theme="dark"] { --low: #4F4942; --right: #5592D0; --high: #D0745A; --sweet: #2E3A47; --on-right: #1B1916; --ramp-early: #36536F; --ramp-late: #C3DFF8; --backdrop: #5D564E; }
+:root[data-theme="dark"] { --low: #4F4942; --right: #5592D0; --high: #F4BEA9; --sweet: #2E3A47; --on-right: #1B1916; --right-dots: 0.65; --ramp-early: #36536F; --ramp-late: #C3DFF8; --backdrop: #5D564E; }
